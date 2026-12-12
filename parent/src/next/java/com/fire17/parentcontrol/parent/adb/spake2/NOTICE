@@ -1,0 +1,33 @@
+Vendored third-party code in this directory (parentcontrol, -Pnext build only)
+==========================================================================
+
+Spake2.kt, Curve25519.kt
+  Source:  https://github.com/dinbtechit/spake2-boringssl
+  Commit:  ab47412de612e583d38ad97e90979338b81041df  (identical to the Maven Central artifact
+           io.github.dinbtechit:spake2-boringssl:0.1.0)
+  Files:   src/main/kotlin/io/github/dinbtechit/spake2/{Spake2.kt,Curve25519.kt}
+  Licence: Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+  Changes: the package line only (io.github.dinbtechit.spake2 -> com.fire17.parentcontrol.parent.adb.spake2),
+           plus a provenance comment under each licence header.
+  Tests:   parent/src/testNext/java/com/fire17/parentcontrol/parent/adb/spake2/ (the upstream tests, same commit;
+           BoringSslInteropTest runs against BoringSSL in CI), helper .github/spake2-interop/bssl_spake2.c.
+
+The upstream NOTICE file follows, unchanged.
+--------------------------------------------------------------------------
+
+spake2-boringssl
+Copyright 2026 The spake2-boringssl Authors
+
+This product is a Kotlin implementation of the SPAKE2 protocol, written to be
+wire-compatible with BoringSSL. Its protocol logic and constants follow
+BoringSSL's crypto/curve25519/spake25519.cc and related curve25519 code:
+
+  BoringSSL
+  Copyright 2016 The BoringSSL Authors
+  Licensed under the Apache License, Version 2.0
+  https://boringssl.googlesource.com/boringssl
+
+Field arithmetic follows the structure of TweetNaCl (Bernstein, van Gastel,
+Janssen, Lange, Schwabe, Smetsers), which is in the public domain.
+
+No code from other SPAKE2 implementations was used.

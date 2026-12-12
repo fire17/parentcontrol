@@ -1,6 +1,7 @@
 package com.fire17.parentcontrol.parent.watchinstall
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
@@ -15,7 +16,9 @@ import com.fire17.parentcontrol.parent.logic.WatchInstall
 import com.fire17.parentcontrol.parent.logic.WatchInstall.Event
 import com.fire17.parentcontrol.parent.logic.WatchInstall.Reason
 import com.fire17.parentcontrol.parent.logic.WatchInstall.State
+import com.fire17.parentcontrol.parent.logic.WatchInstallFlow
 import com.fire17.parentcontrol.parent.logic.WatchInstallGate
+import com.fire17.parentcontrol.parent.logic.AdbFailure
 import com.fire17.parentcontrol.parent.wear.WatchInstallBridge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -89,7 +92,7 @@ object WatchInstaller : WatchInstallBridge.Impl {
     private fun event(e: Event) { _state.value = WatchInstall.next(_state.value, e) }
 
     private fun gate(ctx: Context, e: WatchInstallGate.Event) = WatchInstallGate.act(
-        e, setUp = read(ctx, SETUP) == "1", paired = paired(ctx), autoUpdate = autoUpdate(ctx),
+        e, supported = supported(), setUp = read(ctx, SETUP) == "1", paired = paired(ctx), autoUpdate = autoUpdate(ctx),
         carriedCode = carried(ctx)?.versionCode, lastSeenCode = lastSeenCode(ctx),
     )
 
@@ -133,15 +136,15 @@ object WatchInstaller : WatchInstallBridge.Impl {
         }
         scope.launch {
             val key = AdbKey.create()
-            if (key == null) { event(Event.PairFailed(Reason.OTHER)); return@launch }
+            if (key == null) { event(Event.PairFailed(Reason.CLIENT_KEY_FAILED, "key not created")); return@launch }
             try {
                 val guid = AdbLink.pair(target!!.first, target.second, clean!!, key)
-                write(ctx, GUID, guid.ifEmpty { "-" })
+                write(ctx, GUID, guid)
                 write(ctx, SEEN, null)
                 stopPairingSearch(ctx)
                 event(Event.PairOk)
             } catch (e: AdbFailure) {
-                event(Event.PairFailed(e.reason))
+                event(Event.PairFailed(e.reason, e.detail))
             } catch (e: Exception) {
                 event(Event.PairFailed(Reason.OTHER))
             }
@@ -179,57 +182,67 @@ object WatchInstaller : WatchInstallBridge.Impl {
 
     private suspend fun runInstall(ctx: Context, auto: Boolean) {
         val carried = carried(ctx) ?: return
-        val key = AdbKey.load() ?: run { event(Event.InstallStarted); event(Event.Failed(Reason.NOT_PAIRED_ANY_MORE)); return }
         event(Event.InstallStarted)
-        val guid = read(ctx, GUID)?.takeIf { it != "-" }
-        val target = findService(ctx, CONNECT_TYPE) { name -> guid == null || name == guid }
-        if (target == null) { fail(ctx, Reason.WATCH_NOT_FOUND, auto); return }
+        val key = AdbKey.load() ?: run { fail(ctx, Reason.KEY_REFUSED, "no key on this phone", auto); return }
+        // ONLY the paired watch: the connect service whose name is the id learnt at pairing. No id = no install.
+        val guid = read(ctx, GUID)?.takeIf { it != "-" } ?: run { fail(ctx, Reason.KEY_REFUSED, "no watch id", auto); return }
+        val target = findService(ctx, CONNECT_TYPE) { name -> name == guid }
+        if (target == null) { fail(ctx, Reason.WATCH_NOT_FOUND, null, auto); return }
         event(Event.Found)
+        // The carried file, read by the phone's own package parser: its package and features (the flow refuses others).
+        val apkFile = try { copyCarried(ctx) } catch (e: Exception) { null } ?: run { fail(ctx, Reason.NOTHING_CARRIED, "copy", auto); return }
         try {
-            AdbLink.connect(target.first, target.second, key).use { session ->
-                val installed = WatchCommands.installedVersion(session.run(WatchCommands.Cmd.AskVersion))
-                installed?.let { write(ctx, SEEN, it.toString()) }
-                event(Event.VersionKnown(installed, carried))
-                if (_state.value != State.Installing) {
-                    if (installed == null) write(ctx, SEEN, null)
-                    return
+            val info = ctx.packageManager.getPackageArchiveInfo(apkFile.path, PackageManager.GET_CONFIGURATIONS)
+            val features = info?.reqFeatures?.mapNotNull { it.name }.orEmpty()
+            AdbLink.connect(target.first, target.second, key).use { conn ->
+                val runner = WatchInstallFlow.Runner { cmd, apk ->
+                    if (cmd is WatchCommands.Cmd.Install) { event(Event.VersionKnown(null, carried)); conn.longWait() }
+                    conn.session.run(cmd, apk)
                 }
-                val size = ctx.assets.openFd(WatchAppSource.APK_ASSET).use { it.length }
-                val out = ctx.assets.open(WatchAppSource.APK_ASSET).use { apk -> session.run(WatchCommands.Cmd.Install(size), apk) }
-                when (val r = WatchCommands.installOutcome(out)) {
-                    WatchCommands.InstallOutcome.OK -> {
+                val result = WatchInstallFlow.run(runner, carried, info?.packageName, features, apkFile.length(), { apkFile.inputStream() },
+                    onVersion = { v -> write(ctx, SEEN, v?.toString()) })
+                when (result) {
+                    is WatchInstallFlow.Result.Installed -> {
                         write(ctx, SEEN, carried.versionCode.toString())
-                        event(Event.Installed(carried.versionName))
+                        event(Event.Finished(result))
                         if (auto) toast(ctx, ctx.getString(R.string.wi_auto_done, carried.versionName))
                     }
-                    else -> fail(ctx, reasonOf(r), auto)
+                    is WatchInstallFlow.Result.AlreadyCurrent -> event(Event.Finished(result))
+                    is WatchInstallFlow.Result.Failed -> fail(ctx, result.reason, result.detail, auto)
                 }
             }
         } catch (e: AdbFailure) {
-            fail(ctx, e.reason, auto)
+            fail(ctx, e.reason, e.detail, auto)
+        } catch (e: java.net.SocketTimeoutException) {
+            fail(ctx, Reason.CONNECTION_LOST, "timeout", auto)
         } catch (e: Exception) {
-            fail(ctx, Reason.CONNECTION_LOST, auto)
+            fail(ctx, Reason.CONNECTION_LOST, null, auto)
+        } finally {
+            apkFile.delete()
         }
     }
 
-    private suspend fun fail(ctx: Context, reason: Reason, auto: Boolean) {
-        event(Event.Failed(reason))
-        if (reason == Reason.NOT_PAIRED_ANY_MORE) { write(ctx, GUID, null); AdbKey.forget() }
+    /** The carried watch.apk copied to the app's private cache (PackageManager parses files, not assets). */
+    private fun copyCarried(ctx: Context): File {
+        val dir = File(ctx.cacheDir, "watchinstall").apply { mkdirs() }
+        val out = File(dir, "watch.apk")
+        ctx.assets.open(WatchAppSource.APK_ASSET).use { input -> out.outputStream().use { input.copyTo(it) } }
+        return out
+    }
+
+    private suspend fun fail(ctx: Context, reason: Reason, detail: String?, auto: Boolean) {
+        // Busy (searching / connecting / installing) → Failed; Finished carries the same for the connected part.
+        val s = _state.value
+        if (s == State.Connecting || s == State.Installing) event(Event.Finished(WatchInstallFlow.Result.Failed(reason, detail)))
+        else event(Event.Failed(reason, detail))
+        // The watch no longer accepts this phone: drop the pairing (the key stays; pairing again reuses it) and look
+        // for the pairing screen again.
+        if (reason == Reason.KEY_REFUSED) { write(ctx, GUID, null); write(ctx, SEEN, null); startPairingSearch(ctx) }
         // Auto-update says so once per app run (e.g. wireless debugging is off), never on every opening.
         if (auto && !autoFailureShown) {
             autoFailureShown = true
             toast(ctx, ctx.getString(if (reason == Reason.WATCH_NOT_FOUND) R.string.wi_auto_not_found else R.string.wi_auto_failed))
         }
-    }
-
-    private fun reasonOf(r: WatchCommands.InstallOutcome) = when (r) {
-        WatchCommands.InstallOutcome.OK -> Reason.OTHER
-        WatchCommands.InstallOutcome.NEWER_ON_WATCH -> Reason.NEWER_ON_WATCH
-        WatchCommands.InstallOutcome.SIGNED_DIFFERENTLY -> Reason.SIGNED_DIFFERENTLY
-        WatchCommands.InstallOutcome.NO_SPACE -> Reason.NO_SPACE
-        WatchCommands.InstallOutcome.WATCH_TOO_OLD -> Reason.WATCH_TOO_OLD
-        WatchCommands.InstallOutcome.REFUSED_ON_WATCH -> Reason.REFUSED_ON_WATCH
-        WatchCommands.InstallOutcome.OTHER -> Reason.OTHER
     }
 
     private suspend fun toast(ctx: Context, text: String) = withContext(Dispatchers.Main) {

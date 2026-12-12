@@ -15,13 +15,14 @@
     <string name="wi_step1">1. השעון והטלפון על אותה רשת Wi-Fi.</string>
     <string name="wi_step2">2. הגדרות ← אודות השעון ← מידע על התוכנה: לוחצים 5 פעמים על \"גרסת תוכנה\". נפתחות \"אפשרויות מפתחים\".</string>
     <string name="wi_step3">3. הגדרות ← אפשרויות מפתחים: מדליקים \"ניפוי באגים ADB\" ו\"ניפוי באגים אלחוטי\", ומאשרים \"תמיד לאפשר ברשת הזאת\".</string>
-    <string name="wi_step4">4. ניפוי באגים אלחוטי ← \"התאמת מכשיר חדש\". על השעון יופיע קוד בן 6 ספרות.</string>
+    <string name="wi_step3b">4. באותו מסך: מדליקים \"כיבוי Wi-Fi אוטומטי\" כך שהשעון לא יעבור לבלוטות\' ויכבה את ה-Wi-Fi.</string>
+    <string name="wi_step4">5. ניפוי באגים אלחוטי ← \"התאמת מכשיר חדש\". על השעון יופיע קוד בן 6 ספרות.</string>
     <string name="wi_found">השעון נמצא ברשת: %1$s</string>
     <string name="wi_searching_pair">מחפשים את מסך ההתאמה של השעון ברשת…</string>
     <string name="wi_code_label">הקוד מהשעון</string>
     <string name="wi_code_helper">6 ספרות, כמו שמופיעות על השעון</string>
     <string name="wi_manual_label">כתובת ופורט (רק אם השעון לא נמצא לבד)</string>
-    <string name="wi_manual_helper">מופיעים מתחת לקוד, למשל 192.168.1.20:37000</string>
+    <string name="wi_manual_helper">מופיעים מתחת לקוד, למשל 192.168.x.x:37000</string>
     <string name="wi_pair_button">להתאים</string>
     <string name="wi_pairing">מתאימים לשעון…</string>
     <string name="wi_paired">הטלפון הותאם לשעון.</string>
@@ -43,12 +44,15 @@
     <string name="wi_err_pairing_not_found">מסך ההתאמה לא נמצא. ודאו שעל השעון פתוח \"התאמת מכשיר חדש\" ושהוא על אותה רשת, או כתבו את הכתובת והפורט.</string>
     <string name="wi_err_wrong_code">השעון לא קיבל את הקוד. פתחו שוב \"התאמת מכשיר חדש\" ונסו עם הקוד החדש.</string>
     <string name="wi_err_watch_not_found">השעון לא נמצא ברשת. ודאו ש\"ניפוי באגים אלחוטי\" דלוק בשעון ושהוא על אותה רשת Wi-Fi.</string>
-    <string name="wi_err_not_paired">השעון כבר לא מכיר את הטלפון הזה. צריך להתאים שוב.</string>
+    <string name="wi_err_not_paired">השעון לא קיבל את המפתח של הטלפון הזה (אולי הוסר ב\"מכשירים מותאמים\"). צריך להתאים שוב.</string>
+    <string name="wi_err_pairing_protocol">ההתאמה נקטעה באמצע בגלל תשובה לא צפויה מהשעון. פתחו שוב \"התאמת מכשיר חדש\" ונסו שוב.</string>
+    <string name="wi_err_tls">לא הצלחנו לפתוח חיבור מוצפן עם השעון.</string>
+    <string name="wi_err_client_key">הטלפון הזה לא הצליח לחתום עם המפתח שלו בזמן החיבור לשעון. זו תקלה בטלפון, לא בשעון: שלחו צילום מסך של ההודעה הזאת.</string>
+    <string name="wi_err_not_a_watch">המכשיר שענה הוא לא שעון. כלום לא הותקן.</string>
+    <string name="wi_err_command_refused">השעון סירב לבקשה של האפליקציה.</string>
+    <string name="wi_err_install_refused">השעון סירב להתקין את הקובץ.</string>
+    <string name="wi_err_detail">שלב: %1$s · %2$s</string>
     <string name="wi_err_connection">החיבור לשעון נקטע. נסו שוב.</string>
     <string name="wi_err_newer">על השעון יש גרסה חדשה יותר מזו שבאפליקציה. לא הותקן כלום.</string>
-    <string name="wi_err_signed">אפליקציית השעון שמותקנת עכשיו נחתמה אחרת. צריך להסיר אותה מהשעון ואז להתקין מכאן.</string>
-    <string name="wi_err_no_space">אין מספיק מקום בשעון.</string>
-    <string name="wi_err_watch_old">גרסת המערכת של השעון ישנה מדי לאפליקציה הזאת.</string>
-    <string name="wi_err_refused">השעון סירב להתקנה.</string>
     <string name="wi_err_other">משהו לא הצליח. נסו שוב.</string>
 </resources>

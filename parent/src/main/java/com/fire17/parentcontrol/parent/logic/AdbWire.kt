@@ -9,7 +9,7 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * The pure byte formats of the watch installer's ADB link (b-watchinstall), kept here so JVM tests cover them. The
- * link itself (sockets, TLS, Keystore) is src/next/.../watchinstall/AdbLink.kt. Formats from AOSP adb, as read in
+ * link itself (sockets, TLS, Keystore) lives under src/next (watchinstall). Formats from AOSP adb, as read in
  * libadb-android (Apache-2.0 option): reference only, no code copied.
  */
 object AdbWire {

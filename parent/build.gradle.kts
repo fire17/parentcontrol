@@ -87,6 +87,9 @@ android {
     // src/next/java (the watch link, which alone uses Play services Wearable); the old build compiles
     // src/classic/java, whose NextHooks does nothing. Exactly one of the two is ever on the classpath.
     sourceSets.getByName("main").java.srcDir(if (next) "src/next/java" else "src/classic/java")
+    // Tests of -Pnext-only code (the vendored SPAKE2 under src/next/java/.../adb/spake2, the loop-back pairing): only
+    // compiled with -Pnext, where that code exists. The CI test job runs the unit tests both without and with -Pnext.
+    if (next) sourceSets.getByName("test").java.srcDir("src/testNext/java")
     // -PbundleKid=<path to a kid APK> (parent v2, PARENT-V2-DESIGN §4.6): the install page's file. Copied into this
     // build's generated assets as kid.apk (stored uncompressed) + a one-line kid.version taken from the file name
     // (parentcontrol-kid-<version>.apk), or from -PbundleKidVersion. Only with -Pnext; never an "owner" build. The kid
@@ -133,13 +136,12 @@ dependencies {
     // -Pnext only: the watch link (Wearable Data Layer, src/next/java). Adds no <uses-permission> (checked in
     // the AAR manifests of 20.0.1 and its base/basement/tasks); parentPermissionsCheck still guards it.
     if (providers.gradleProperty("next").isPresent) implementation("com.google.android.gms:play-services-wearable:20.0.1")
-    // -Pnext only: "Install on the watch" pairs with the watch's wireless debugging, whose pairing is SPAKE2 (BoringSSL's).
-    // Pure Kotlin, Apache-2.0, 16 KB, no dependencies but kotlin-stdlib, on Maven Central. Used only by src/next AdbLink.
-    if (providers.gradleProperty("next").isPresent) implementation("io.github.dinbtechit:spake2-boringssl:0.1.0")
 
     // JVM unit tests (logic + controller against core's real KidSession). android.jar stubs org.json,
     // so tests get the real artifact (same version core tests use; cached).
     testImplementation("junit:junit:4.13.2")
+    // The vendored SPAKE2's own tests (src/testNext) are written with kotlin.test; test classpath only, never in an APK.
+    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.3.10")
     testImplementation("org.json:json:20231013")
     // Screenshots on the Mac (ShotsTest, only with -Pshots): Robolectric native graphics, all cached.
     testImplementation("org.robolectric:robolectric:4.17")

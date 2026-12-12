@@ -132,10 +132,10 @@ private fun Body(
         }
         State.NotPaired, State.Pairing -> PairForm(state, seen, code, manual, onCode, onManual, guarded)
         is State.Failed -> if (!state.paired) {
-            Message(reasonText(state.reason), Say.PROBLEM)
+            FailureLines(state)
             PairForm(state, seen, code, manual, onCode, onManual, guarded)
         } else {
-            Message(reasonText(state.reason), Say.PROBLEM)
+            FailureLines(state)
             InstallPart(state, carried, lastSeen, guarded)
         }
         State.Searching -> Busy(R.string.wi_searching)
@@ -156,7 +156,7 @@ private fun Body(
 private fun PairForm(state: State, seen: String?, code: String, manual: String, onCode: (String) -> Unit, onManual: (String) -> Unit, guarded: (() -> Unit) -> Unit) {
     val ctx = LocalContext.current
     Text(stringResource(R.string.wi_steps_title), style = MaterialTheme.typography.titleSmall)
-    for (s in listOf(R.string.wi_step1, R.string.wi_step2, R.string.wi_step3, R.string.wi_step4))
+    for (s in listOf(R.string.wi_step1, R.string.wi_step2, R.string.wi_step3, R.string.wi_step3b, R.string.wi_step4))
         Text(stringResource(s), style = MaterialTheme.typography.bodyMedium)
     if (seen != null) Message(stringResource(R.string.wi_found, seen), Say.OK)
     else Message(stringResource(R.string.wi_searching_pair), Say.WAIT)
@@ -196,14 +196,26 @@ private fun reasonText(r: Reason): String = stringResource(
         Reason.BAD_CODE -> R.string.wi_err_bad_code
         Reason.PAIRING_NOT_FOUND -> R.string.wi_err_pairing_not_found
         Reason.WRONG_CODE -> R.string.wi_err_wrong_code
+        Reason.PAIRING_PROTOCOL -> R.string.wi_err_pairing_protocol
         Reason.WATCH_NOT_FOUND -> R.string.wi_err_watch_not_found
-        Reason.NOT_PAIRED_ANY_MORE -> R.string.wi_err_not_paired
-        Reason.CONNECTION_LOST -> R.string.wi_err_connection
+        Reason.TLS_FAILED -> R.string.wi_err_tls
+        Reason.CLIENT_KEY_FAILED -> R.string.wi_err_client_key
+        Reason.KEY_REFUSED -> R.string.wi_err_not_paired
+        Reason.NOT_A_WATCH -> R.string.wi_err_not_a_watch
+        Reason.COMMAND_REFUSED -> R.string.wi_err_command_refused
         Reason.NEWER_ON_WATCH -> R.string.wi_err_newer
-        Reason.SIGNED_DIFFERENTLY -> R.string.wi_err_signed
-        Reason.NO_SPACE -> R.string.wi_err_no_space
-        Reason.WATCH_TOO_OLD -> R.string.wi_err_watch_old
-        Reason.REFUSED_ON_WATCH -> R.string.wi_err_refused
+        Reason.INSTALL_REFUSED -> R.string.wi_err_install_refused
+        Reason.CONNECTION_LOST -> R.string.wi_err_connection
         Reason.OTHER -> R.string.wi_err_other
     }
 )
+
+/** The failure's sentence, then (when there is one) the step's detail on its own line: e.g. the watch's INSTALL_FAILED code. */
+@Composable
+private fun FailureLines(f: State.Failed) {
+    Message(reasonText(f.reason), Say.PROBLEM)
+    f.detail?.let {
+        Text(stringResource(R.string.wi_err_detail, f.reason.name, it), style = MaterialTheme.typography.bodySmall,
+            color = LocalPColors.current.inkMuted, modifier = Modifier.padding(start = 28.dp))
+    }
+}

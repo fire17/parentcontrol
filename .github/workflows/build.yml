@@ -125,7 +125,24 @@ jobs:
       - name: Tests of all three modules (the old parent app's component list is checked here too)
         run: ./gradlew --no-daemon --continue :core:test :kid:testDebugUnitTest :parent:testDebugUnitTest
 
+      - name: BoringSSL SPAKE2 helper (the vendored SPAKE2 is tested against BoringSSL itself, as ADB pairing uses it)
+        run: |
+          set -eu
+          # Pinned BoringSSL commit (main as of 2026-12-12). The helper is the vendored SPAKE2's own interop
+          # program (.github/spake2-interop/bssl_spake2.c, Apache-2.0, from the same upstream commit).
+          git init -q "$RUNNER_TEMP/boringssl"
+          git -C "$RUNNER_TEMP/boringssl" fetch -q --depth 1 https://github.com/google/boringssl.git a6b31b98e6b8b0760021cfbfc6a4518965346ee8
+          git -C "$RUNNER_TEMP/boringssl" checkout -q FETCH_HEAD
+          cmake -S "$RUNNER_TEMP/boringssl" -B "$RUNNER_TEMP/boringssl/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ >/dev/null
+          cmake --build "$RUNNER_TEMP/boringssl/build" --target crypto -j "$(nproc)" >/dev/null
+          clang -O2 -I "$RUNNER_TEMP/boringssl/include" -c .github/spake2-interop/bssl_spake2.c -o "$RUNNER_TEMP/bssl_spake2.o"
+          clang++ "$RUNNER_TEMP/bssl_spake2.o" "$RUNNER_TEMP/boringssl/build/libcrypto.a" -lpthread -o "$RUNNER_TEMP/bssl_spake2"
+          echo "BSSL_SPAKE2=$RUNNER_TEMP/bssl_spake2" >> "$GITHUB_ENV"
+
       - name: Parent tests as the new app (and its permission list), and the watch app's tests
+        env:
+          # The BoringSSL interop test FAILS (not skips) without the helper.
+          PC_REQUIRE_BSSL: "1"
         run: |
           set -eu
           KID=$(ls ci-dist/parentcontrol-kid-*.apk | grep -v owner | head -1)

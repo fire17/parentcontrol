@@ -14,13 +14,14 @@
     <string name="wi_step1">1. The watch and this phone on the same Wi-Fi network.</string>
     <string name="wi_step2">2. Settings → About watch → Software information: tap \"Software version\" 5 times. \"Developer options\" appears.</string>
     <string name="wi_step3">3. Settings → Developer options: turn on \"ADB debugging\" and \"Wireless debugging\", and allow \"Always on this network\".</string>
-    <string name="wi_step4">4. Wireless debugging → \"Pair new device\". The watch shows a 6-digit code.</string>
+    <string name="wi_step3b">4. On the same screen: turn on \"Turn off automatic Wi-Fi\" so the watch does not switch to Bluetooth and drop Wi-Fi.</string>
+    <string name="wi_step4">5. Wireless debugging → \"Pair new device\". The watch shows a 6-digit code.</string>
     <string name="wi_found">Watch found on the network: %1$s</string>
     <string name="wi_searching_pair">Looking for the watch\'s pairing screen on the network…</string>
     <string name="wi_code_label">The code on the watch</string>
     <string name="wi_code_helper">6 digits, as shown on the watch</string>
     <string name="wi_manual_label">Address and port (only if the watch is not found by itself)</string>
-    <string name="wi_manual_helper">Shown under the code, e.g. 192.168.1.20:37000</string>
+    <string name="wi_manual_helper">Shown under the code, e.g. 192.168.x.x:37000</string>
     <string name="wi_pair_button">Pair</string>
     <string name="wi_pairing">Pairing with the watch…</string>
     <string name="wi_paired">This phone is paired with the watch.</string>
@@ -42,12 +43,15 @@
     <string name="wi_err_pairing_not_found">The pairing screen was not found. Make sure \"Pair new device\" is open on the watch and it is on the same network, or type the address and port.</string>
     <string name="wi_err_wrong_code">The watch did not accept the code. Open \"Pair new device\" again and try the new code.</string>
     <string name="wi_err_watch_not_found">The watch is not on the network. Make sure \"Wireless debugging\" is on on the watch and it is on the same Wi-Fi.</string>
-    <string name="wi_err_not_paired">The watch no longer knows this phone. Pair again.</string>
+    <string name="wi_err_not_paired">The watch did not accept this phone\'s key (maybe it was removed under \"Paired devices\"). Pair again.</string>
+    <string name="wi_err_pairing_protocol">Pairing broke off on an unexpected answer from the watch. Open \"Pair new device\" again and retry.</string>
+    <string name="wi_err_tls">Could not open an encrypted connection with the watch.</string>
+    <string name="wi_err_client_key">This phone could not sign with its own key while connecting to the watch. This is a phone problem, not a watch problem: send a screenshot of this message.</string>
+    <string name="wi_err_not_a_watch">The device that answered is not a watch. Nothing was installed.</string>
+    <string name="wi_err_command_refused">The watch refused the app\'s request.</string>
+    <string name="wi_err_install_refused">The watch refused to install the file.</string>
+    <string name="wi_err_detail">Step: %1$s · %2$s</string>
     <string name="wi_err_connection">The connection to the watch broke. Try again.</string>
     <string name="wi_err_newer">The watch has a newer version than the one in this app. Nothing was installed.</string>
-    <string name="wi_err_signed">The watch app installed now was signed differently. Remove it from the watch, then install from here.</string>
-    <string name="wi_err_no_space">Not enough space on the watch.</string>
-    <string name="wi_err_watch_old">The watch\'s system version is too old for this app.</string>
-    <string name="wi_err_refused">The watch refused the installation.</string>
     <string name="wi_err_other">Something did not work. Try again.</string>
 </resources>

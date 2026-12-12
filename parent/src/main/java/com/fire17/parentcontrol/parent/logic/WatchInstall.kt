@@ -10,31 +10,41 @@ package com.fire17.parentcontrol.parent.logic
  */
 object WatchInstall {
 
-    /** Why something did not work, in words the page can say. Never the raw error text (it may carry an address). */
+    /**
+     * Why something did not work, one per STEP, so a screenshot tells which step failed. Never the raw error text (it
+     * may carry an address); only [State.Failed.detail], which is a fixed word or the watch's own INSTALL_FAILED_... code.
+     */
     enum class Reason {
         /** The phone's Android is older than 12: the TLS key export the pairing needs is missing. */
         PHONE_TOO_OLD,
-        /** This build carries no watch app. */
+        /** This build carries no watch app (or the carried file is not our watch app). */
         NOTHING_CARRIED,
         /** The code the parent typed is not 6 digits. */
         BAD_CODE,
-        /** The pairing screen was not found on the network (closed, other Wi-Fi, or the phone is not on Wi-Fi). */
+        /** Network: the pairing screen was not found / did not answer (closed, other Wi-Fi, phone not on Wi-Fi). */
         PAIRING_NOT_FOUND,
-        /** The watch refused the code (a mistyped or an expired code). */
+        /** Pairing: the watch refused the code (mistyped or expired). */
         WRONG_CODE,
-        /** The paired watch is not on the network: wireless debugging is off, or it is on another Wi-Fi. */
+        /** Pairing: the exchange itself broke (unexpected packet); [State.Failed.detail] says where. */
+        PAIRING_PROTOCOL,
+        /** Network: the paired watch is not on the network (wireless debugging off, other Wi-Fi). */
         WATCH_NOT_FOUND,
-        /** The watch no longer knows this phone (it was removed under "Paired devices"): pair again. */
-        NOT_PAIRED_ANY_MORE,
-        /** The connection broke or timed out half way. */
-        CONNECTION_LOST,
+        /** TLS: the encrypted connection could not be set up (not about our key). */
+        TLS_FAILED,
+        /** TLS: THIS PHONE could not sign with its own key at the client-certificate step (Keystore problem). */
+        CLIENT_KEY_FAILED,
+        /** TLS: the watch refused our key (it no longer knows this phone, e.g. removed under "Paired devices"). */
+        KEY_REFUSED,
+        /** The device that answered is not a watch: nothing is installed on a phone or tablet. */
+        NOT_A_WATCH,
+        /** The watch refused one of our requests (the stream was closed at once); detail = which. */
+        COMMAND_REFUSED,
         /** The watch has a NEWER version than the carried one: nothing is installed over it. */
         NEWER_ON_WATCH,
-        /** The app on the watch was signed with another key; the watch refuses an update over it. */
-        SIGNED_DIFFERENTLY,
-        NO_SPACE,
-        WATCH_TOO_OLD,
-        REFUSED_ON_WATCH,
+        /** The watch's package installer refused the file; detail = its own one-line code (INSTALL_FAILED_...). */
+        INSTALL_REFUSED,
+        /** The connection broke or timed out half way. */
+        CONNECTION_LOST,
         OTHER,
     }
 
@@ -51,7 +61,7 @@ object WatchInstall {
         data object Installing : State
         /** Installed or already current: [versionName] is what is on the watch now. */
         data class Done(val versionName: String, val installedNow: Boolean) : State
-        data class Failed(val reason: Reason, val paired: Boolean) : State
+        data class Failed(val reason: Reason, val paired: Boolean, val detail: String? = null) : State
     }
 
     sealed interface Event {
@@ -59,7 +69,7 @@ object WatchInstall {
         data object SetUp : Event
         data object PairStarted : Event
         data object PairOk : Event
-        data class PairFailed(val reason: Reason) : Event
+        data class PairFailed(val reason: Reason, val detail: String? = null) : Event
         /** Install / update (button or auto-update): look for the paired watch. */
         data object InstallStarted : Event
         /** The watch's connect service was found (or the typed address is used): connecting now. */
@@ -67,8 +77,10 @@ object WatchInstall {
         /** The watch answered the version question: [installedCode] null = not installed there. */
         data class VersionKnown(val installedCode: Long?, val carried: WatchApp) : Event
         data class Installed(val versionName: String) : Event
-        data class Failed(val reason: Reason) : Event
-        /** The parent pressed "Forget this watch": back to NotPaired (the phone's key is deleted too). */
+        data class Failed(val reason: Reason, val detail: String? = null) : Event
+        /** The connected run ended ([WatchInstallFlow]): installed, already current, or stopped for a reason. */
+        data class Finished(val result: WatchInstallFlow.Result) : Event
+        /** The parent pressed "Forget the watch": back to NotPaired (the phone's key is deleted too). */
         data object Forget : Event
     }
 
@@ -77,7 +89,7 @@ object WatchInstall {
         Event.SetUp -> if (s == State.NotStarted) State.NotPaired else s
         Event.PairStarted -> if (s == State.NotPaired || s is State.Failed && !s.paired) State.Pairing else s
         Event.PairOk -> if (s == State.Pairing) State.Paired(null) else s
-        is Event.PairFailed -> if (s == State.Pairing) State.Failed(e.reason, paired = false) else s
+        is Event.PairFailed -> if (s == State.Pairing) State.Failed(e.reason, paired = false, detail = e.detail) else s
         Event.InstallStarted -> if (s is State.Paired || s is State.Done || s is State.Failed && s.paired) State.Searching else s
         Event.Found -> if (s == State.Searching) State.Connecting else s
         is Event.VersionKnown -> if (s != State.Connecting) s else when {
@@ -87,9 +99,14 @@ object WatchInstall {
         }
         is Event.Installed -> if (s == State.Installing) State.Done(e.versionName, installedNow = true) else s
         is Event.Failed -> when (s) {
-            State.Searching, State.Connecting, State.Installing -> State.Failed(e.reason, paired = e.reason != Reason.NOT_PAIRED_ANY_MORE)
-            State.Pairing -> State.Failed(e.reason, paired = false)
+            State.Searching, State.Connecting, State.Installing -> State.Failed(e.reason, paired = e.reason != Reason.KEY_REFUSED, detail = e.detail)
+            State.Pairing -> State.Failed(e.reason, paired = false, detail = e.detail)
             else -> s
+        }
+        is Event.Finished -> if (s != State.Connecting && s != State.Installing) s else when (val r = e.result) {
+            is WatchInstallFlow.Result.Installed -> State.Done(r.versionName, installedNow = true)
+            is WatchInstallFlow.Result.AlreadyCurrent -> State.Done(r.versionName, installedNow = false)
+            is WatchInstallFlow.Result.Failed -> State.Failed(r.reason, paired = r.reason != Reason.KEY_REFUSED, detail = r.detail)
         }
         Event.Forget -> if (s == State.NotStarted) s else State.NotPaired
     }
@@ -130,7 +147,8 @@ object WatchInstall {
  * WHEN the watch installer may do anything at all (like [WearGate] for Play services). Pure, tested; the page and the
  * app-open hook do ONLY what [act] returns.
  *
- * RULE: until the parent presses "Set up" on the watch page the first time ([setUp] false), NOTHING, for every
+ * RULE: on a phone older than Android 12 ([supported] false) NOTHING, ever (the page only says so). Until the parent
+ * presses "Set up" on the watch page the first time ([setUp] false), NOTHING, for every
  * event: no socket, no network search, no key. Auto-update (default OFF) runs only when the app is OPENED, only once
  * paired, and only when the carried version is newer than the one last seen on the watch (or unknown).
  */
@@ -161,10 +179,11 @@ object WatchInstallGate {
     }
 
     /**
-     * [setUp] = the parent pressed "Set up" once (a file); [paired] = the phone holds a pairing; [autoUpdate] = the
+     * [supported] = Android 12 or later; [setUp] = the parent pressed "Set up" once (a file); [paired] = the phone holds a pairing; [autoUpdate] = the
      * opt-in switch; [carriedCode] / [lastSeenCode] = the carried version code / the one the watch reported last time.
      */
-    fun act(event: Event, setUp: Boolean, paired: Boolean, autoUpdate: Boolean, carriedCode: Long?, lastSeenCode: Long?): Do {
+    fun act(event: Event, setUp: Boolean, paired: Boolean, autoUpdate: Boolean, carriedCode: Long?, lastSeenCode: Long?, supported: Boolean = true): Do {
+        if (!supported) return Do.NOTHING
         // The ONE thing that may happen before set-up is the set-up button itself.
         if (event == Event.SETUP_PRESSED) return if (paired) Do.NOTHING else Do.START_SETUP
         if (!setUp) return Do.NOTHING
