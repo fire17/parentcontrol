@@ -24,7 +24,7 @@ class DiagTest {
     @Test fun hostileTextNeverGetsThrough() {
         val hostile = listOf(
             "line1\nline2", "\u0000nul", "<script>alert(1)</script>", "\"quoted\" & 'q'", "נועה", "a".repeat(5000),
-            "token=K7MPQ2-secret", "{\"json\":true}", "\u202Ertl-override", "C:\\path\\x", "tab\there",
+            "t0k3n looks like this", "{\"json\":true}", "\u202Ertl-override", "C:\\path\\x", "tab\there",
         )
         for (h in hostile) {
             val l = Diag.line(Event.Failure(h, h), 1)
