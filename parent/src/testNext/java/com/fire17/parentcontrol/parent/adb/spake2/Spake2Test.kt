@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // VENDORED (parentcontrol, b-watchinstall 2026-12-13) from https://github.com/dinbtechit/spake2-boringssl
-// at commit ab47412de612e583d38ad97e90979338b81041df (src/test/kotlin/io/github/dinbtechit/spake2/Spake2Test.kt). Changes: the package line only.
+// at commit ab47412de612e583d38ad97e90979338b81041df (src/test/kotlin/io/github/dinbtechit/spake2/Spake2Test.kt). Changes: the package line, and kotlin.test → plain JUnit 4 asserts (same checks).
 
 package com.fire17.parentcontrol.parent.adb.spake2
 
 import java.math.BigInteger
-import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
+import org.junit.Test
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 
 class Spake2Test {
     private val pw = "123456".toByteArray()
@@ -22,7 +22,7 @@ class Spake2Test {
     @Test
     fun `M and N decode to the coordinates documented in BoringSSL`() {
         fun xy(hex: String): Pair<BigInteger, BigInteger> {
-            val p = assertNotNull(Ed25519.decode(Ed25519.hex(hex)))
+            val p = Ed25519.decode(Ed25519.hex(hex)).also { assertNotNull(it) }!!
             val zi = p.z.modInverse(Ed25519.P)
             return p.x.multiply(zi).mod(Ed25519.P) to p.y.multiply(zi).mod(Ed25519.P)
         }
@@ -40,8 +40,8 @@ class Spake2Test {
 
     @Test
     fun `base point has order L and encodes canonically`() {
-        assertContentEquals(Ed25519.encode(Ed25519.IDENTITY), Ed25519.encode(Ed25519.multiply(Ed25519.BASE, Ed25519.L)))
-        assertContentEquals(
+        assertArrayEquals(Ed25519.encode(Ed25519.IDENTITY), Ed25519.encode(Ed25519.multiply(Ed25519.BASE, Ed25519.L)))
+        assertArrayEquals(
             Ed25519.hex("5866666666666666666666666666666666666666666666666666666666666666"),
             Ed25519.encode(Ed25519.BASE),
         )
@@ -69,7 +69,7 @@ class Spake2Test {
         repeat(20) {
             val (a, b) = run()
             assertEquals(64, a.size)
-            assertContentEquals(a, b)
+            assertArrayEquals(a, b)
         }
     }
 
@@ -77,7 +77,7 @@ class Spake2Test {
     fun `password scalar hack is unilateral (any combination interoperates)`() {
         for (aOff in listOf(false, true)) for (bOff in listOf(false, true)) {
             val (a, b) = run(aliceHackOff = aOff, bobHackOff = bOff)
-            assertContentEquals(a, b, "aliceHackOff=$aOff bobHackOff=$bOff")
+            assertArrayEquals("aliceHackOff=$aOff bobHackOff=$bOff", a, b)
         }
     }
 
@@ -92,7 +92,7 @@ class Spake2Test {
         for (bit in 0 until 256) {
             try {
                 val (a, b) = run(corruptBit = bit)
-                assertFalse(a.contentEquals(b), "bit $bit")
+                assertFalse("bit $bit", a.contentEquals(b))
             } catch (e: IllegalArgumentException) {
                 // Not a curve point: rejected, as BoringSSL does.
             }
@@ -102,8 +102,8 @@ class Spake2Test {
     @Test
     fun `context is single use`() {
         val c = Spake2Context(Spake2Role.ALICE, ByteArray(0), ByteArray(0))
-        assertFailsWith<IllegalStateException> { c.processMessage(ByteArray(32)) }
+        assertThrows(IllegalStateException::class.java) { c.processMessage(ByteArray(32)) }
         c.generateMessage(pw)
-        assertFailsWith<IllegalStateException> { c.generateMessage(pw) }
+        assertThrows(IllegalStateException::class.java) { c.generateMessage(pw) }
     }
 }

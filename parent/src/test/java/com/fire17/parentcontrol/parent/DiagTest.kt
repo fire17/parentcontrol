@@ -19,6 +19,9 @@ class DiagTest {
         assertEquals("+5s resolve_failed #3 nsd_error=3", Diag.line(Event.ServiceResolveFailed(3, 3), 5))
         assertEquals("+9s state Failed reason=WATCH_NOT_FOUND detail=connect_services_seen:_2__resolved:_1",
             Diag.line(Event.State("Failed", "WATCH_NOT_FOUND", "connect services seen: 2, resolved: 1"), 9))
+        // the whole WATCH_NOT_FOUND summary survives (its end holds the yes/no answers)
+        val full = "connect services seen: 3, resolved: 2, at paired address: no, name match: yes"
+        assertTrue(Diag.line(Event.State("Failed", "WATCH_NOT_FOUND", full), 1).endsWith("name_match:_yes"))
     }
 
     @Test fun hostileTextNeverGetsThrough() {

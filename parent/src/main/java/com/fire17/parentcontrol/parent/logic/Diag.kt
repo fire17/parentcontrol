@@ -17,6 +17,8 @@ object Diag {
     const val MAX_ENTRIES = 100
     const val MAX_CHARS = 300
     private const val MAX_WORD = 60
+    /** A Reason detail may be a longer sentence of counts (WATCH_NOT_FOUND): kept whole up to this. */
+    private const val MAX_DETAIL = 120
 
     /** The typed events. Add a case here (and to [line]) for a new kind of app-side failure. */
     sealed interface Event {
@@ -30,6 +32,8 @@ object Diag {
         data class SearchEnd(val found: Int, val resolved: Int, val picked: Boolean, val elapsedMs: Long, val discoveryError: Int?) : Event
         data class Failure(val where: String, val exceptionClass: String?) : Event
         data class WatchReported(val versionCode: Long?, val isWatch: Boolean?) : Event
+        /** Where a pairing is sent: typed or found, the watch's pairing address, and whether the search was running. */
+        data class PairTarget(val typed: Boolean, val found: Boolean, val ipv4: String?, val port: Int?, val searching: Boolean) : Event
     }
 
     /** The one builder: "+<seconds since the run's first entry>s <kind> k=v …", at most [MAX_CHARS]. */
@@ -37,7 +41,7 @@ object Diag {
         val t = "+${secondsSinceStart.coerceIn(0, 9_999_999)}s"
         val body = when (e) {
             is Event.Start -> "start api=${e.apiLevel.coerceIn(0, 999)} carried=${word(e.carriedName)}/${num(e.carriedCode)} watch_last=${num(e.lastSeenCode)}"
-            is Event.State -> "state ${word(e.state)} reason=${word(e.reason)} detail=${word(e.detail)}"
+            is Event.State -> "state ${word(e.state)} reason=${word(e.reason)} detail=${word(e.detail, MAX_DETAIL)}"
             is Event.Step -> "step ${word(e.step)} ms=${e.elapsedMs.coerceIn(0, 99_999_999)}"
             is Event.SearchStart -> "search ${word(e.serviceType)} by_id=${yn(e.byId)} by_address=${yn(e.byAddress)} manual=${yn(e.manual)}"
             is Event.ServiceFound -> "found #${e.index.coerceIn(0, 999)} name_is_id=${yn(e.nameIsId)}"
@@ -46,14 +50,15 @@ object Diag {
             is Event.SearchEnd -> "search_end found=${e.found.coerceIn(0, 999)} resolved=${e.resolved.coerceIn(0, 999)} picked=${yn(e.picked)} ms=${e.elapsedMs.coerceIn(0, 99_999_999)} discovery_error=${e.discoveryError?.coerceIn(-999, 999) ?: "-"}"
             is Event.Failure -> "failure at=${word(e.where)} class=${word(e.exceptionClass)}"
             is Event.WatchReported -> "watch version=${num(e.versionCode)} is_watch=${e.isWatch?.let { yn(it) } ?: "-"}"
+            is Event.PairTarget -> "pair_target typed=${yn(e.typed)} found=${yn(e.found)} ip=${ipv4(e.ipv4)} port=${port(e.port)} searching=${yn(e.searching)}"
         }
         return "$t $body".take(MAX_CHARS)
     }
 
     /** A short safe token: letters, digits and _ . : - / ; anything else becomes "_"; cut to [MAX_WORD]; null → "-". */
-    fun word(s: String?): String {
+    fun word(s: String?, max: Int = MAX_WORD): String {
         if (s.isNullOrEmpty()) return "-"
-        val clean = buildString { for (c in s.take(MAX_WORD)) append(if (c.isLetterOrDigit() && c.code < 128 || c in "_.:-/") c else '_') }
+        val clean = buildString { for (c in s.take(max)) append(if (c.isLetterOrDigit() && c.code < 128 || c in "_.:-/") c else '_') }
         return clean.ifEmpty { "-" }
     }
 

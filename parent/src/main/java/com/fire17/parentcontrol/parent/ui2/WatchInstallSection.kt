@@ -84,6 +84,9 @@ internal fun WatchInstallSection(guarded: (() -> Unit) -> Unit) {
                 c == null -> Message(stringResource(R.string.wi_nothing_carried), Say.NOTE)
                 else -> {
                     Text(stringResource(R.string.wi_carried, c.versionName), style = MaterialTheme.typography.bodyMedium)
+                    // Which trial build this phone runs (version code + commit), for telling trials apart.
+                    Text(stringResource(R.string.wi_build_line, appVersionCode(ctx), stringResource(R.string.wi_build_id)),
+                        style = MaterialTheme.typography.bodySmall, color = pc.inkMuted)
                     if (state !is State.NotStarted && state !is State.NotPaired) {
                         val onWatch = (state as? State.Done)?.versionName?.let { stringResource(R.string.wi_on_watch, it) }
                             ?: lastSeen?.let { seenCode -> stringResource(R.string.wi_on_watch, if (seenCode == c.versionCode) c.versionName else "#$seenCode") }
@@ -238,3 +241,8 @@ private fun StepLine(p: WatchInstallBridge.Progress) {
         Text(text, style = MaterialTheme.typography.bodyMedium, color = LocalPColors.current.inkMuted)
     }
 }
+
+private fun appVersionCode(ctx: android.content.Context): Long = try {
+    @Suppress("DEPRECATION")
+    ctx.packageManager.getPackageInfo(ctx.packageName, 0).let { if (android.os.Build.VERSION.SDK_INT >= 28) it.longVersionCode else it.versionCode.toLong() }
+} catch (e: Exception) { -1 }

@@ -10,7 +10,8 @@ Spake2.kt, Curve25519.kt
   Changes: the package line only (io.github.dinbtechit.spake2 -> com.fire17.parentcontrol.parent.adb.spake2),
            plus a provenance comment under each licence header.
   Tests:   parent/src/testNext/java/com/fire17/parentcontrol/parent/adb/spake2/ (the upstream tests, same commit;
-           BoringSslInteropTest runs against BoringSSL in CI), helper .github/spake2-interop/bssl_spake2.c.
+           BoringSslInteropTest runs against BoringSSL in CI), helper .github/spake2-interop/bssl_spake2.c. The tests use
+           plain JUnit 4 asserts instead of kotlin.test (same checks), so the build needs no kotlin-test artifact.
 
 The upstream NOTICE file follows, unchanged.
 --------------------------------------------------------------------------

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // VENDORED (parentcontrol, b-watchinstall 2026-12-13) from https://github.com/dinbtechit/spake2-boringssl
-// at commit ab47412de612e583d38ad97e90979338b81041df (src/test/kotlin/io/github/dinbtechit/spake2/BoringSslInteropTest.kt). Changes: the package line, and PC_REQUIRE_BSSL=1 makes a missing helper FAIL instead of skip (our CI sets it).
+// at commit ab47412de612e583d38ad97e90979338b81041df (src/test/kotlin/io/github/dinbtechit/spake2/BoringSslInteropTest.kt). Changes: the package line, kotlin.test → plain JUnit 4 asserts, and PC_REQUIRE_BSSL=1 makes a missing helper FAIL instead of skip (our CI sets it).
 
 package com.fire17.parentcontrol.parent.adb.spake2
 
@@ -10,10 +10,10 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.util.concurrent.TimeUnit
 import kotlin.random.Random
-import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
+import org.junit.Test
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 
 /**
  * Interoperability with BoringSSL itself (the implementation Android's ADB
@@ -59,7 +59,7 @@ class BoringSslInteropTest {
             val ours = Spake2Context(Spake2Role.BOB, "adb pair server".toByteArray(), "adb pair client".toByteArray())
             val oursMsg = ours.generateMessage(password.toByteArray())
             val oursKey = ours.processMessage(bssl.message)
-            assertContentEquals(bssl.finish(oursMsg), oursKey, "password $password")
+            assertArrayEquals("password $password", bssl.finish(oursMsg), oursKey)
         }
     }
 
@@ -72,7 +72,7 @@ class BoringSslInteropTest {
             val ours = Spake2Context(Spake2Role.ALICE, "client".toByteArray(), "server".toByteArray())
             val oursMsg = ours.generateMessage(password.toByteArray())
             val oursKey = ours.processMessage(bssl.message)
-            assertContentEquals(bssl.finish(oursMsg), oursKey, "password $password")
+            assertArrayEquals("password $password", bssl.finish(oursMsg), oursKey)
         }
     }
 

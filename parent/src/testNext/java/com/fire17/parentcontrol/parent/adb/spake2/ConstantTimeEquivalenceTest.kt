@@ -2,16 +2,16 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // VENDORED (parentcontrol, b-watchinstall 2026-12-13) from https://github.com/dinbtechit/spake2-boringssl
-// at commit ab47412de612e583d38ad97e90979338b81041df (src/test/kotlin/io/github/dinbtechit/spake2/ConstantTimeEquivalenceTest.kt). Changes: the package line only.
+// at commit ab47412de612e583d38ad97e90979338b81041df (src/test/kotlin/io/github/dinbtechit/spake2/ConstantTimeEquivalenceTest.kt). Changes: the package line, and kotlin.test → plain JUnit 4 asserts (same checks).
 
 package com.fire17.parentcontrol.parent.adb.spake2
 
 import java.math.BigInteger
 import kotlin.random.Random
-import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
+import org.junit.Test
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 
 /** The constant-time Curve25519 code must give exactly the reference (BigInteger) results. */
 class ConstantTimeEquivalenceTest {
@@ -24,11 +24,11 @@ class ConstantTimeEquivalenceTest {
     fun `reduce matches reference`() {
         repeat(5000) {
             val x = bytes(64)
-            assertContentEquals(Ed25519.reduce(x), Curve25519.reduce(x), hex(x))
+            assertArrayEquals(hex(x), Ed25519.reduce(x), Curve25519.reduce(x))
         }
         // Edge cases: zero, all ones, L itself in the low half.
         for (x in listOf(ByteArray(64), ByteArray(64) { -1 }, Curve25519.L + ByteArray(32))) {
-            assertContentEquals(Ed25519.reduce(x), Curve25519.reduce(x), hex(x))
+            assertArrayEquals(hex(x), Ed25519.reduce(x), Curve25519.reduce(x))
         }
     }
 
@@ -37,20 +37,20 @@ class ConstantTimeEquivalenceTest {
         repeat(300) {
             val s = bytes(32)
             val k = Ed25519.fromLittleEndian(s)
-            assertContentEquals(
+            assertArrayEquals(
+                hex(s),
                 Ed25519.encode(Ed25519.multiply(Ed25519.BASE, k)),
                 Curve25519.encode(Curve25519.multiply(Curve25519.BASE, s)),
-                hex(s),
             )
         }
         // Zero, one, L, and scalars with the password-hack additions (up to 8L, above 2^255).
         val eightL = Ed25519.L.shiftLeft(3).add(Ed25519.L)
         for (k in listOf(BigInteger.ZERO, BigInteger.ONE, Ed25519.L, eightL, BigInteger.ONE.shiftLeft(256).subtract(BigInteger.ONE))) {
             val s = Ed25519.toLittleEndian(k, 32)
-            assertContentEquals(
+            assertArrayEquals(
+                k.toString(16),
                 Ed25519.encode(Ed25519.multiply(Ed25519.BASE, k)),
                 Curve25519.encode(Curve25519.multiply(Curve25519.BASE, s)),
-                k.toString(16),
             )
         }
     }
@@ -63,17 +63,17 @@ class ConstantTimeEquivalenceTest {
             val ref = Ed25519.decode(e)
             val ct = Curve25519.decode(e)
             if (ref == null) {
-                assertNull(ct, hex(e))
+                assertNull(hex(e), ct)
             } else {
                 valid++
-                assertContentEquals(Ed25519.encode(ref), Curve25519.encode(ct!!), hex(e))
+                assertArrayEquals(hex(e), Ed25519.encode(ref), Curve25519.encode(ct!!))
                 val e2 = Curve25519.encode(Curve25519.multiply(Curve25519.BASE, bytes(32)))
                 val sumRef = Ed25519.add(ref, Ed25519.decode(e2)!!)
                 val sumCt = Curve25519.add(ct, Curve25519.decode(e2)!!)
-                assertContentEquals(Ed25519.encode(sumRef), Curve25519.encode(sumCt))
-                assertContentEquals(Ed25519.encode(Ed25519.negate(ref)), Curve25519.encode(Curve25519.negate(ct)))
+                assertArrayEquals(Ed25519.encode(sumRef), Curve25519.encode(sumCt))
+                assertArrayEquals(Ed25519.encode(Ed25519.negate(ref)), Curve25519.encode(Curve25519.negate(ct)))
                 // Doubling through the unified formula.
-                assertContentEquals(Ed25519.encode(Ed25519.add(ref, ref)), Curve25519.encode(Curve25519.add(ct, ct)))
+                assertArrayEquals(Ed25519.encode(Ed25519.add(ref, ref)), Curve25519.encode(Curve25519.add(ct, ct)))
             }
         }
         assert(valid > 500) { "too few valid points: $valid" }
@@ -95,7 +95,7 @@ class ConstantTimeEquivalenceTest {
                 Curve25519.addIf(ct, o, -((ct[0].toInt() ushr bit) and 1))
                 o = Ed25519.toLittleEndian(Ed25519.fromLittleEndian(o).shiftLeft(1), 32)
             }
-            assertEquals(ref, Ed25519.fromLittleEndian(ct), hex(h))
+            assertEquals(hex(h), ref, Ed25519.fromLittleEndian(ct))
             assertEquals(0, ref.mod(BigInteger.valueOf(8)).toInt())
         }
     }

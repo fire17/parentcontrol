@@ -27,7 +27,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionName = "0.9.3"
-        versionCode = 21
+        versionCode = 22
         // Same as a sibling app: arm64 only (the Mac's emulator images are arm64).
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -75,6 +75,10 @@ android {
     val bundleKid = providers.gradleProperty("bundleKid").orNull
     val bundleWatch = providers.gradleProperty("bundleWatch").orNull
     defaultConfig.manifestPlaceholders["appLabel"] = if (next) "@string/v2_app_name" else "@string/app_name"
+    // The build's short commit id, shown on the watch page so trials can be told apart (-PbuildId=<hash>; CI passes it).
+    // Only a resource string: no BuildConfig, nothing else changes; "dev" when not given. -Pnext only uses it.
+    val buildId = providers.gradleProperty("buildId").orNull?.takeIf { Regex("[0-9a-f]{7,12}").matches(it) } ?: "dev"
+    defaultConfig.resValue("string", "wi_build_id", buildId)
     if (next) {
         defaultConfig.applicationIdSuffix = ".next"
         defaultConfig.versionNameSuffix = "-next"
@@ -140,8 +144,6 @@ dependencies {
     // JVM unit tests (logic + controller against core's real KidSession). android.jar stubs org.json,
     // so tests get the real artifact (same version core tests use; cached).
     testImplementation("junit:junit:4.13.2")
-    // The vendored SPAKE2's own tests (src/testNext) are written with kotlin.test; test classpath only, never in an APK.
-    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.3.10")
     testImplementation("org.json:json:20231013")
     // Screenshots on the Mac (ShotsTest, only with -Pshots): Robolectric native graphics, all cached.
     testImplementation("org.robolectric:robolectric:4.17")

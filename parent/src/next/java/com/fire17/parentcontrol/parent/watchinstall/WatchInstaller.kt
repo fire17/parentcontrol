@@ -155,8 +155,9 @@ object WatchInstaller : WatchInstallBridge.Impl {
         if (WatchInstall.busy(_state.value)) return
         if (gate(ctx, WatchInstallGate.Event.PAIR_PRESSED) != WatchInstallGate.Do.PAIR) return
         val clean = WatchInstall.cleanCode(code)
-        val target = manualAddress?.takeIf { it.isNotBlank() }?.let { WatchInstall.parseAddress(it) }
-            ?: _pairingSeen.value?.let { WatchInstall.parseAddress(it) }
+        val typed = manualAddress?.takeIf { it.isNotBlank() }?.let { WatchInstall.parseAddress(it) }
+        val seen = _pairingSeen.value?.let { WatchInstall.parseAddress(it) }
+        val target = typed ?: seen
         event(Event.PairStarted)
         if (_state.value != State.Pairing) return
         when {
@@ -164,6 +165,8 @@ object WatchInstaller : WatchInstallBridge.Impl {
             target == null -> { event(Event.PairFailed(Reason.PAIRING_NOT_FOUND)); return }
         }
         runStarted(ctx)
+        // Where the pairing goes: the typed address or the one found on the network (address and port of the WATCH).
+        DiagLog.add(Diag.Event.PairTarget(typed != null, seen != null, target?.first, target?.second, pairingSearch != null))
         step(Step.PAIRING)
         scope.launch {
             val key = AdbKey.create()

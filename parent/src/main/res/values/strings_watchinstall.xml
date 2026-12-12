@@ -40,6 +40,7 @@
     <string name="wi_connect_label">הכתובת והפורט של השעון</string>
     <string name="wi_connect_helper">בשעון: אפשרויות מפתחים ← ניפוי באגים אלחוטי. הכתובת שמופיעה במסך הזה עצמו (לא זו של \"התאמת מכשיר חדש\"), למשל 192.168.x.x:41000</string>
     <string name="wi_connect_button">להתקין לפי הכתובת הזאת</string>
+    <string name="wi_build_line">גרסת הטלפון: %1$d · %2$s</string>
     <string name="wi_forget">לשכוח את השעון</string>
     <string name="wi_err_bad_code">הקוד צריך להיות בדיוק 6 ספרות.</string>
     <string name="wi_err_pairing_not_found">מסך ההתאמה לא נמצא. ודאו שעל השעון פתוח \"התאמת מכשיר חדש\" ושהוא על אותה רשת, או כתבו את הכתובת והפורט.</string>

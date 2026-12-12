@@ -39,6 +39,7 @@
     <string name="wi_connect_label">The watch\'s address and port</string>
     <string name="wi_connect_helper">On the watch: Developer options → Wireless debugging. The address shown on that screen itself (not the one under \"Pair new device\"), e.g. 192.168.x.x:41000</string>
     <string name="wi_connect_button">Install using this address</string>
+    <string name="wi_build_line">Phone build: %1$d · %2$s</string>
     <string name="wi_forget">Forget the watch</string>
     <string name="wi_err_bad_code">The code must be exactly 6 digits.</string>
     <string name="wi_err_pairing_not_found">The pairing screen was not found. Make sure \"Pair new device\" is open on the watch and it is on the same network, or type the address and port.</string>

@@ -70,7 +70,7 @@ jobs:
           set -eu
           cp out/kid/outputs/apk/release/kid-release.apk "ci-dist/parentcontrol-kid-${{ steps.v.outputs.kid }}.apk"
           cp out/kid/outputs/apk/owner/kid-owner.apk "ci-dist/parentcontrol-kid-${{ steps.v.outputs.kid }}-owner.apk"
-          ./gradlew --no-daemon --stacktrace $SIGN_ARGS -Pnext \
+          ./gradlew --no-daemon --stacktrace $SIGN_ARGS -Pnext "-PbuildId=$(git rev-parse --short=7 HEAD)" \
             "-PbundleKid=$PWD/ci-dist/parentcontrol-kid-${{ steps.v.outputs.kid }}.apk" \
             "-PbundleWatch=$PWD/ci-dist/WATCH-ONLY-parentcontrol-watch-${{ steps.v.outputs.watch }}.apk" \
             :parent:assembleRelease
