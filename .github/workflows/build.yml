@@ -57,18 +57,37 @@ jobs:
       - name: Build the kid app (ordinary and device-owner builds)
         run: ./gradlew --no-daemon --stacktrace $SIGN_ARGS :kid:assembleRelease :kid:assembleOwner
 
-      - name: Build the parent app and the watch app (the parent carries the ordinary kid build)
+      - name: Build the watch app first (the parent app carries it)
         run: |
           set -eu
           mkdir -p ci-dist
+          ./gradlew --no-daemon --stacktrace $SIGN_ARGS -Pnext :wear:assembleRelease
+          # The watch file says so in its name: it is for the watch only and must not be opened on a phone.
+          cp out/wear/outputs/apk/release/wear-release.apk "ci-dist/WATCH-ONLY-parentcontrol-watch-${{ steps.v.outputs.watch }}.apk"
+
+      - name: Build the parent app (it carries the ordinary kid build and the watch app)
+        run: |
+          set -eu
           cp out/kid/outputs/apk/release/kid-release.apk "ci-dist/parentcontrol-kid-${{ steps.v.outputs.kid }}.apk"
           cp out/kid/outputs/apk/owner/kid-owner.apk "ci-dist/parentcontrol-kid-${{ steps.v.outputs.kid }}-owner.apk"
           ./gradlew --no-daemon --stacktrace $SIGN_ARGS -Pnext \
             "-PbundleKid=$PWD/ci-dist/parentcontrol-kid-${{ steps.v.outputs.kid }}.apk" \
-            :parent:assembleRelease :wear:assembleRelease
+            "-PbundleWatch=$PWD/ci-dist/WATCH-ONLY-parentcontrol-watch-${{ steps.v.outputs.watch }}.apk" \
+            :parent:assembleRelease
           cp out/parent/outputs/apk/release/parent-release.apk "ci-dist/parentcontrol-parent-${{ steps.v.outputs.parent }}-next.apk"
-          # The watch file says so in its name: it is for the watch only and must not be opened on a phone.
-          cp out/wear/outputs/apk/release/wear-release.apk "ci-dist/WATCH-ONLY-parentcontrol-watch-${{ steps.v.outputs.watch }}.apk"
+
+      - name: The parent app carries exactly the watch file that was built
+        run: |
+          set -eu
+          P="ci-dist/parentcontrol-parent-${{ steps.v.outputs.parent }}-next.apk"
+          W="ci-dist/WATCH-ONLY-parentcontrol-watch-${{ steps.v.outputs.watch }}.apk"
+          unzip -p "$P" assets/watch.apk | sha256sum | cut -d' ' -f1 > carried.sha
+          sha256sum "$W" | cut -d' ' -f1 > built.sha
+          echo "carried $(cat carried.sha)  built $(cat built.sha)"
+          cmp carried.sha built.sha
+          echo "watch.version: $(unzip -p "$P" assets/watch.version | tr '\n' ' ')"
+          AAPT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2
+          "$AAPT" dump badging "$W" | grep -E "^package:|uses-feature: name='android.hardware.type.watch'"
 
       - name: Every file carries the expected certificate
         run: |
@@ -110,7 +129,8 @@ jobs:
         run: |
           set -eu
           KID=$(ls ci-dist/parentcontrol-kid-*.apk | grep -v owner | head -1)
-          ./gradlew --no-daemon --continue -Pnext "-PbundleKid=$PWD/$KID" :parent:parentPermissionsCheck :parent:testDebugUnitTest :wear:testDebugUnitTest
+          WATCH=$(ls ci-dist/WATCH-ONLY-parentcontrol-watch-*.apk | head -1)
+          ./gradlew --no-daemon --continue -Pnext "-PbundleKid=$PWD/$KID" "-PbundleWatch=$PWD/$WATCH" :parent:parentPermissionsCheck :parent:testDebugUnitTest :wear:testDebugUnitTest
 
       - uses: actions/upload-artifact@v4
         if: always()

@@ -71,6 +71,7 @@ android {
     // The root switch is the resource bool v2_next (false in src/main, true in src/next/res); MainActivity reads it.
     val next = providers.gradleProperty("next").isPresent
     val bundleKid = providers.gradleProperty("bundleKid").orNull
+    val bundleWatch = providers.gradleProperty("bundleWatch").orNull
     defaultConfig.manifestPlaceholders["appLabel"] = if (next) "@string/v2_app_name" else "@string/app_name"
     if (next) {
         defaultConfig.applicationIdSuffix = ".next"
@@ -90,6 +91,15 @@ android {
     // app is NOT built here. Without the property nothing is carried.
     if (bundleKid != null) {
         if (!next) throw GradleException("-PbundleKid needs -Pnext (only the v2 install page uses it)")
+        androidResources { noCompress += "apk" }
+    }
+    // -PbundleWatch=<path to the watch APK> (b-watchinstall): the watch app carried inside the v2 parent app, which
+    // installs it on the paired watch itself (WatchPage, "Install on the watch"). Copied into the generated assets as
+    // watch.apk (stored uncompressed) + watch.version (two lines: version name, version code), both read FROM THE FILE.
+    // Refused unless its package is exactly this app's ".next" id and it declares android.hardware.type.watch. Only
+    // with -Pnext. Without the property nothing is carried and the install section says so.
+    if (bundleWatch != null) {
+        if (!next) throw GradleException("-PbundleWatch needs -Pnext (only the v2 app installs the watch app)")
         androidResources { noCompress += "apk" }
     }
     buildTypes {
@@ -287,6 +297,134 @@ providers.gradleProperty("bundleKid").orNull?.let { path ->
                 outputDir.set(layout.buildDirectory.dir("generated/kidApk/${variant.name}"))
             }
             variant.sources.assets?.addGeneratedSourceDirectory(t, BundleKidApk::outputDir)
+        }
+    }
+}
+
+// ---- -PbundleWatch: the watch APK as generated assets (watch.apk + watch.version). Copies only; never builds the watch app.
+
+/** What [ManifestReader.read] finds in a compiled AndroidManifest.xml. */
+class BinaryManifest(val pkg: String?, val versionCode: Long?, val versionName: String?, val features: List<String>)
+
+/**
+ * A minimal reader of a compiled (binary XML) AndroidManifest.xml: the <manifest> element's package, versionCode and
+ * versionName, and the android:name of every <uses-feature> directly under it. Attributes are matched by their
+ * android resource id when the file has a resource map, else by name. Anything it does not understand fails the build.
+ */
+object ManifestReader {
+fun read(b: ByteArray): BinaryManifest {
+    val bb = java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    fun u16(o: Int) = bb.getShort(o).toInt() and 0xffff
+    fun u32(o: Int) = bb.getInt(o)
+    if (b.size < 8 || u16(0) != 0x0003) throw GradleException("bundleWatch: AndroidManifest.xml is not binary XML")
+    var strings: List<String> = emptyList()
+    var resIds = IntArray(0)
+    var pkg: String? = null
+    var versionCode: Long? = null
+    var versionName: String? = null
+    val features = mutableListOf<String>()
+    var depth = 0
+    var off = u16(2)
+    while (off + 8 <= b.size) {
+        val type = u16(off)
+        val hsize = u16(off + 2)
+        val size = u32(off + 4)
+        if (size < 8 || off + size > b.size) throw GradleException("bundleWatch: damaged binary manifest")
+        when (type) {
+            0x0001 -> { // string pool
+                val count = u32(off + 8)
+                val utf8 = (u32(off + 16) and 0x100) != 0
+                val start = off + u32(off + 20)
+                strings = (0 until count).map { i ->
+                    var p = start + u32(off + hsize + i * 4)
+                    if (utf8) {
+                        fun len8(): Int {
+                            val x = b[p++].toInt() and 0xff
+                            return if (x and 0x80 != 0) ((x and 0x7f) shl 8) or (b[p++].toInt() and 0xff) else x
+                        }
+                        len8()
+                        val n = len8()
+                        String(b, p, n, Charsets.UTF_8)
+                    } else {
+                        var n = u16(p); p += 2
+                        if (n and 0x8000 != 0) { n = ((n and 0x7fff) shl 16) or u16(p); p += 2 }
+                        String(b, p, n * 2, Charsets.UTF_16LE)
+                    }
+                }
+            }
+            0x0180 -> resIds = IntArray((size - hsize) / 4) { u32(off + hsize + it * 4) } // resource map
+            0x0102 -> { // start element
+                depth++
+                val element = strings.getOrNull(u32(off + hsize + 4))
+                val attrStart = u16(off + hsize + 8)
+                val attrSize = u16(off + hsize + 10)
+                val attrCount = u16(off + hsize + 12)
+                for (i in 0 until attrCount) {
+                    val a = off + hsize + attrStart + i * attrSize
+                    val nameIdx = u32(a + 4)
+                    val name = strings.getOrNull(nameIdx)
+                    val resId = resIds.getOrNull(nameIdx)
+                    fun isAttr(id: Int, n: String) = if (resId != null && resId != 0) resId == id else name == n
+                    val raw = u32(a + 8)
+                    val dataType = b[a + 15].toInt() and 0xff
+                    val data = u32(a + 16)
+                    val text = if (raw != -1) strings.getOrNull(raw) else if (dataType == 0x03) strings.getOrNull(data) else null
+                    if (depth == 1 && element == "manifest") when {
+                        name == "package" -> pkg = text
+                        isAttr(0x0101021b, "versionCode") && dataType in 0x10..0x11 -> versionCode = data.toLong() and 0xffffffffL
+                        isAttr(0x0101021c, "versionName") -> versionName = text
+                    }
+                    if (depth == 2 && element == "uses-feature" && isAttr(0x01010003, "name")) text?.let { features += it }
+                }
+            }
+            0x0103 -> depth-- // end element
+        }
+        off += size
+    }
+    return BinaryManifest(pkg, versionCode, versionName, features)
+}
+}
+
+abstract class BundleWatchApk : DefaultTask() {
+    @get:InputFile abstract val apk: RegularFileProperty
+    @get:Input abstract val expectedPackage: Property<String>
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val f = apk.get().asFile
+        val bytes = ZipFile(f).use { z: ZipFile ->
+            val e = z.getEntry("AndroidManifest.xml") ?: throw GradleException("bundleWatch: ${f.name} has no AndroidManifest.xml; not an APK")
+            z.getInputStream(e).use { input -> input.readBytes() }
+        }
+        val m = ManifestReader.read(bytes)
+        if (m.pkg != expectedPackage.get()) throw GradleException("bundleWatch: ${f.name} is package '${m.pkg}', not '${expectedPackage.get()}'; only this app's own watch app is carried")
+        if ("android.hardware.type.watch" !in m.features) throw GradleException("bundleWatch: ${f.name} does not declare android.hardware.type.watch; not a watch app")
+        val name = m.versionName?.trim() ?: throw GradleException("bundleWatch: ${f.name} has no versionName")
+        if (!Regex("[A-Za-z0-9._+-]{1,40}").matches(name)) throw GradleException("bundleWatch: unusable version name '$name'")
+        val code = m.versionCode ?: throw GradleException("bundleWatch: ${f.name} has no versionCode")
+        if (code < 1 || code > 2_100_000_000L) throw GradleException("bundleWatch: unusable version code $code")
+        val out = outputDir.get().asFile
+        out.deleteRecursively(); out.mkdirs()
+        f.copyTo(File(out, "watch.apk"), overwrite = true)
+        File(out, "watch.version").writeText("$name\n$code\n")
+        println("bundleWatch: carried watch.apk ${f.length()} bytes, package ${m.pkg}, version $name (code $code), features ${m.features}")
+    }
+}
+
+providers.gradleProperty("bundleWatch").orNull?.let { path ->
+    val f = file(path)
+    if (!f.isFile) throw GradleException("bundleWatch: no such file: $path")
+    val expected = "${android.defaultConfig.applicationId}.next"
+    androidComponents {
+        onVariants { variant ->
+            val cap = variant.name.replaceFirstChar { it.uppercase() }
+            val t = tasks.register<BundleWatchApk>("bundleWatchApk$cap") {
+                apk.set(f)
+                expectedPackage.set(expected)
+                outputDir.set(layout.buildDirectory.dir("generated/watchApk/${variant.name}"))
+            }
+            variant.sources.assets?.addGeneratedSourceDirectory(t, BundleWatchApk::outputDir)
         }
     }
 }
