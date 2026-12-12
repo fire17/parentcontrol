@@ -66,6 +66,7 @@ internal fun WatchPage(controller: ParentController, lock: AppLock, onBack: () -
     var watch by remember { mutableStateOf<Boolean?>(null) }
     // WearGate decides (PAGE_OPENED): ASK_CONNECTED only while one-tap is on, and again right after it is turned
     // on; with it off this page calls nothing in Play services.
+    ScreenshotsAllowedWhileShown()
     LaunchedEffect(on) {
         watch = null
         if (WearGate.act(WearGate.Event.PAGE_OPENED, OneTapPrefs.isOn(ctx), OneTapPrefs.offOwed(ctx)) == WearGate.Do.ASK_CONNECTED)
@@ -157,5 +158,21 @@ internal fun WatchPage(controller: ParentController, lock: AppLock, onBack: () -
 
         lockError?.let { Message(stringResource(R.string.lock_failed, it), Say.PROBLEM) }
         if (saveFailed) Message(stringResource(R.string.ot_save_failed), Say.PROBLEM)
+    }
+}
+
+/**
+ * SCREENSHOT EXCEPTION (owner's request, lead's ok 2026-12-13): the whole app is FLAG_SECURE (MainActivity), EXCEPT
+ * this watch page while it is on screen, so the owner can screenshot an install failure. Nothing secret is drawn here:
+ * no child name, no kid pairing text, no Genie line (the watch's own pairing code typed here is single-use and only
+ * works on his Wi-Fi during the watch's pairing screen). The flag is set again when the page leaves. This is the ONLY
+ * place FLAG_SECURE is cleared; WatchInstallTest.onlyTheWatchPageAllowsScreenshots pins that list.
+ */
+@Composable
+private fun ScreenshotsAllowedWhileShown() {
+    val activity = LocalContext.current as? android.app.Activity ?: return
+    androidx.compose.runtime.DisposableEffect(activity) {
+        activity.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose { activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE) }
     }
 }

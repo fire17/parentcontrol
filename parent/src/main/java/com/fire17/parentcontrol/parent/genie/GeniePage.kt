@@ -230,6 +230,7 @@ internal fun rowText(ctx: Context, r: JSONObject): String {
         "set" -> GenieWords.action(ctx, r.optString("action")) + " " + ctx.getString(R.string.genie_arrow) + " " +
             if (r.isNull("slot")) ctx.getString(R.string.genie_all_children) else ctx.getString(R.string.genie_child_n, r.optInt("slot"))
         "status" -> ctx.getString(R.string.genie_c_status)
+        "diag" -> ctx.getString(R.string.genie_c_diag)
         "ping" -> ctx.getString(R.string.genie_c_ping)
         else -> ctx.getString(R.string.genie_a_other)
     }

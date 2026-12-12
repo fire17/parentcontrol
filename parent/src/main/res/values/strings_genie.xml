@@ -32,6 +32,7 @@
     <string name="genie_a_unlock">סיום הנעילה</string>
     <string name="genie_a_other">פקודה לא מוכרת</string>
     <string name="genie_c_status">בדיקת מצב</string>
+    <string name="genie_c_diag">קריאת אבחון (התקנה על השעון)</string>
     <string name="genie_c_ping">בדיקת חיבור</string>
     <string name="genie_o_sent">בוצע</string>
     <string name="genie_o_waiting">ממתין לטלפון של הילד</string>

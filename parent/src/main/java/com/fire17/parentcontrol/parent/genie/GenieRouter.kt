@@ -60,6 +60,8 @@ sealed interface GenieCommand {
     object Status : GenieCommand
     data class Change(val action: GenieAction, val slot: Int?) : GenieCommand
     data class ReadLog(val n: Int) : GenieCommand
+    /** The app's own diagnostics ring (logic/Diag): read-only, starts nothing. */
+    object Diag : GenieCommand
     data class Bad(val error: String) : GenieCommand
 
     companion object {
@@ -71,6 +73,7 @@ sealed interface GenieCommand {
             return when (o.opt("cmd")) {
                 "ping" -> Ping
                 "status" -> Status
+                "diag" -> Diag
                 "log" -> ReadLog(wholeNumber(o.opt("n"))?.coerceIn(1, LOG_MAX) ?: LOG_DEFAULT)
                 "set" -> {
                     val action = GenieAction.parse(o.opt("action") as? String) ?: return Bad("bad_action")
@@ -93,7 +96,8 @@ sealed interface GenieCommand {
 
 /**
  * Decides the reply to one command frame after auth. Order (PROTOCOL.md): bound? → switch on? → the verb.
- * Every command except `ping` and `log` is appended to [log] (time, verb, action, slot, outcome or error);
+ * Every command except `ping` and `log` is appended to [log] (time, verb, action, slot, outcome or error; `diag` too,
+ * so the Genie page shows that the diagnostics were read);
  * rows never carry a name, a token, a code or a node id.
  */
 class GenieRouter(
@@ -106,6 +110,8 @@ class GenieRouter(
     private val clock: () -> Long,
     /** Called with each `set` row after it is logged (the notification's "last command"). */
     private val onSet: (JSONObject) -> Unit = {},
+    /** The diagnostics ring (logic/Diag lines, built only from typed fields). Read-only. */
+    private val diag: () -> List<String> = { emptyList() },
 ) {
     /** The reply, and whether the session ends after it ("unpaired" only). */
     data class Reply(val json: JSONObject, val endSession: Boolean = false)
@@ -127,6 +133,13 @@ class GenieRouter(
                 Reply(JSONObject().put("ok", true).put("children", s.size).put("slots", JSONArray(s.map { slotJson(it) })))
             }
             is GenieCommand.ReadLog -> Reply(JSONObject().put("ok", true).put("rows", JSONArray(log.last(c.n))).put("total", log.total()))
+            GenieCommand.Diag -> {
+                // Only lines that look like logic/Diag lines pass (defence in depth: Diag.line is the only builder).
+                val lines = diag().takeLast(com.fire17.parentcontrol.parent.logic.Diag.MAX_ENTRIES)
+                    .filter { it.startsWith("+") && it.length <= com.fire17.parentcontrol.parent.logic.Diag.MAX_CHARS && it.all { ch -> ch.code in 32..126 } }
+                record(c)
+                Reply(JSONObject().put("ok", true).put("lines", JSONArray(lines)).put("count", lines.size))
+            }
             is GenieCommand.Change -> Reply(change(c))
         }
     }
@@ -171,6 +184,7 @@ class GenieRouter(
         when (c) {
             GenieCommand.Ping, is GenieCommand.ReadLog -> return row
             GenieCommand.Status -> row.put("cmd", "status")
+            GenieCommand.Diag -> row.put("cmd", "diag")
             is GenieCommand.Change -> row.put("cmd", "set").put("action", c.action.name).put("slot", c.slot ?: JSONObject.NULL)
             is GenieCommand.Bad -> row.put("cmd", "invalid")
         }

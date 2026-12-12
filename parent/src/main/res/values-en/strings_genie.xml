@@ -32,6 +32,7 @@
     <string name="genie_a_unlock">End the lock</string>
     <string name="genie_a_other">Unknown command</string>
     <string name="genie_c_status">Status check</string>
+    <string name="genie_c_diag">Diagnostics read (install on the watch)</string>
     <string name="genie_c_ping">Link check</string>
     <string name="genie_o_sent">done</string>
     <string name="genie_o_waiting">waiting for the child\'s phone</string>

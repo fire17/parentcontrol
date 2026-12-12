@@ -33,6 +33,8 @@ object WatchInstallBridge {
         /** [manualAddress] = the watch's CONNECT "address:port" typed by the parent, or null to search for the paired watch. */
         fun install(ctx: Context, manualAddress: String?)
         fun forget(ctx: Context)
+        /** The diagnostics ring (logic/Diag lines), oldest first. Read-only: starts nothing. */
+        fun diagLines(): List<String>
     }
 
     @Volatile var impl: Impl? = null
@@ -55,4 +57,6 @@ object WatchInstallBridge {
     fun pair(ctx: Context, code: String, manualAddress: String?) { try { impl?.pair(ctx.applicationContext, code, manualAddress) } catch (e: Exception) { } }
     fun install(ctx: Context, manualAddress: String? = null) { try { impl?.install(ctx.applicationContext, manualAddress) } catch (e: Exception) { } }
     fun forget(ctx: Context) { try { impl?.forget(ctx.applicationContext) } catch (e: Exception) { } }
+    /** The diagnostics ring for the Genie link's `diag` (empty without -Pnext). Read-only. */
+    fun diagLines(): List<String> = try { impl?.diagLines() ?: emptyList() } catch (e: Exception) { emptyList() }
 }

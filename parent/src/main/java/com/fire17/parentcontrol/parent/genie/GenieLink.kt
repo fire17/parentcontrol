@@ -85,6 +85,7 @@ object GenieLink {
         log = GenieLog.book(ctx),
         clock = System::currentTimeMillis,
         onSet = { row -> GenieLinkService.lastCommand(ctx, row) },
+        diag = { com.fire17.parentcontrol.parent.wear.WatchInstallBridge.diagLines() },
     )
 
     private suspend fun acceptLoop(ctx: Context, ep: Endpoint) {

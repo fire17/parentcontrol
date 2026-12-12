@@ -19,6 +19,7 @@ import com.fire17.parentcontrol.parent.logic.WatchInstall.Step
 import com.fire17.parentcontrol.parent.logic.WatchInstallFlow
 import com.fire17.parentcontrol.parent.logic.WatchInstallGate
 import com.fire17.parentcontrol.parent.logic.WatchFinder
+import com.fire17.parentcontrol.parent.logic.Diag
 import com.fire17.parentcontrol.parent.wear.WatchInstallBridge
 import com.fire17.parentcontrol.parent.wear.WatchInstallBridge.Progress
 import kotlinx.coroutines.CoroutineScope
@@ -78,6 +79,7 @@ object WatchInstaller : WatchInstallBridge.Impl {
 
     /** From NextHooks at app start: only makes the installer reachable and reads which state the files say. */
     fun start(app: ParentApp) {
+        DiagLog.init(app) // only reads the app-private diag file if it exists; writes nothing
         WatchInstallBridge.impl = this
         _state.value = restored(app)
     }
@@ -91,11 +93,30 @@ object WatchInstaller : WatchInstallBridge.Impl {
     private fun paired(ctx: Context) = (read(ctx, GUID) != null || read(ctx, HOST) != null) && AdbKey.exists()
 
     private fun event(e: Event) {
+        val before = _state.value
         _state.value = WatchInstall.next(_state.value, e)
+        val now = _state.value
+        if (now != before) {
+            val f = now as? State.Failed
+            DiagLog.add(Diag.Event.State(now.javaClass.simpleName, f?.reason?.name, f?.detail))
+        }
         if (!WatchInstall.busy(_state.value)) _progress.value = null
     }
 
-    private fun step(s: Step, percent: Int = 0) { _progress.value = Progress(s, percent) }
+    private var runStart = 0L
+    private var lastStep: Step? = null
+
+    private fun step(s: Step, percent: Int = 0) {
+        _progress.value = Progress(s, percent)
+        if (s != lastStep) { lastStep = s; DiagLog.add(Diag.Event.Step(s.name, System.currentTimeMillis() - runStart)) }
+    }
+
+    /** The first line of a run: the phone's API level and the versions (newRun resets the run's clock). */
+    private fun runStarted(ctx: Context) {
+        runStart = System.currentTimeMillis(); lastStep = null
+        val c = carried(ctx)
+        DiagLog.add(Diag.Event.Start(Build.VERSION.SDK_INT, c?.versionName, c?.versionCode, lastSeenCode(ctx)), newRun = true)
+    }
 
     private fun gate(ctx: Context, e: WatchInstallGate.Event) = WatchInstallGate.act(
         e, supported = supported(), setUp = read(ctx, SETUP) == "1", paired = paired(ctx), carriedCode = carried(ctx)?.versionCode,
@@ -111,6 +132,8 @@ object WatchInstaller : WatchInstallBridge.Impl {
     ).carried()
 
     override fun lastSeenCode(ctx: Context): Long? = read(ctx, SEEN)?.toLongOrNull()
+
+    override fun diagLines(): List<String> = DiagLog.lines()
 
     override fun pageOpened(ctx: Context) {
         val s = _state.value
@@ -140,6 +163,7 @@ object WatchInstaller : WatchInstallBridge.Impl {
             clean == null -> { event(Event.PairFailed(Reason.BAD_CODE)); return }
             target == null -> { event(Event.PairFailed(Reason.PAIRING_NOT_FOUND)); return }
         }
+        runStarted(ctx)
         step(Step.PAIRING)
         scope.launch {
             val key = AdbKey.create()
@@ -154,6 +178,7 @@ object WatchInstaller : WatchInstallBridge.Impl {
             } catch (e: AdbFailure) {
                 event(Event.PairFailed(e.reason, e.detail))
             } catch (e: Exception) {
+                DiagLog.add(Diag.Event.Failure("pair", e.javaClass.simpleName))
                 event(Event.PairFailed(Reason.OTHER, e.javaClass.simpleName))
             }
         }
@@ -166,6 +191,8 @@ object WatchInstaller : WatchInstallBridge.Impl {
         if (_state.value != State.Searching) return
         step(Step.SEARCHING_WATCH)
         val manual = manualAddress?.takeIf { it.isNotBlank() }?.let { WatchInstall.parseAddress(it) }
+        runStarted(ctx)
+        DiagLog.add(Diag.Event.Step(Step.SEARCHING_WATCH.name, 0))
         scope.launch { runInstall(ctx, manual) }
     }
 
@@ -190,6 +217,7 @@ object WatchInstaller : WatchInstallBridge.Impl {
         // Otherwise ONLY the paired watch: the service named with its id, or one at the address it paired at.
         val target: Pair<String, Int>
         if (manual != null) {
+            DiagLog.add(Diag.Event.SearchStart(CONNECT_TYPE, byId = false, byAddress = false, manual = true))
             target = manual
         } else {
             stopPairingSearch(ctx) // one discovery at a time
@@ -217,7 +245,13 @@ object WatchInstaller : WatchInstallBridge.Impl {
                         WatchCommands.Cmd.AskKind, WatchCommands.Cmd.AskVersion -> step(Step.CHECKING_DEVICE)
                         is WatchCommands.Cmd.Install -> { event(Event.VersionKnown(null, carried)); step(Step.SENDING, 0); conn.longWait() }
                     }
-                    conn.session.run(cmd, apk)
+                    val out = conn.session.run(cmd, apk)
+                    when (cmd) {
+                        WatchCommands.Cmd.AskKind -> DiagLog.add(Diag.Event.WatchReported(null, WatchCommands.isWatch(out)))
+                        WatchCommands.Cmd.AskVersion -> DiagLog.add(Diag.Event.WatchReported(WatchCommands.installedVersion(out), null))
+                        is WatchCommands.Cmd.Install -> Unit
+                    }
+                    out
                 }
                 val result = WatchInstallFlow.run(runner, carried, info?.packageName, features, apkFile.length(), { apkFile.inputStream() },
                     onVersion = { v -> write(ctx, SEEN, v?.toString()) })
@@ -231,6 +265,7 @@ object WatchInstaller : WatchInstallBridge.Impl {
         } catch (e: java.io.IOException) {
             fail(ctx, Reason.CONNECTION_LOST, null)
         } catch (e: Exception) {
+            DiagLog.add(Diag.Event.Failure("install", e.javaClass.simpleName))
             fail(ctx, Reason.OTHER, e.javaClass.simpleName)
         } finally {
             apkFile.delete()
@@ -302,6 +337,10 @@ object WatchInstaller : WatchInstallBridge.Impl {
      */
     private suspend fun findConnect(ctx: Context, guid: String?, pairedHost: String?): Found {
         val nsd = nsd(ctx)
+        val t0 = System.currentTimeMillis()
+        DiagLog.add(Diag.Event.SearchStart(CONNECT_TYPE, byId = !guid.isNullOrEmpty(), byAddress = pairedHost != null, manual = false))
+        val index = java.util.concurrent.ConcurrentHashMap<String, Int>()
+        var discoveryError: Int? = null
         val names = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
         val resolved = java.util.Collections.synchronizedList(ArrayList<WatchFinder.Seen>())
         val queue = java.util.concurrent.LinkedBlockingQueue<NsdServiceInfo>()
@@ -314,8 +353,11 @@ object WatchInstaller : WatchInstallBridge.Impl {
                 fun next() {
                     if (done.get() || !resolving.compareAndSet(false, true)) return
                     val info = queue.poll() ?: run { resolving.set(false); return }
-                    resolveOne(nsd, info) { seen ->
+                    val i = index[info.serviceName ?: ""] ?: 0
+                    resolveOne(nsd, info, { err -> DiagLog.add(Diag.Event.ServiceResolveFailed(i, err)) }) { seen ->
                         if (seen != null) {
+                            DiagLog.add(Diag.Event.ServiceResolved(i, seen.host, seen.port, pairedHost != null && seen.host == pairedHost,
+                                WatchFinder.accept(seen, guid, pairedHost)))
                             resolved += seen
                             if (WatchFinder.accept(seen, guid, pairedHost)) { finish(seen); return@resolveOne }
                         }
@@ -326,11 +368,14 @@ object WatchInstaller : WatchInstallBridge.Impl {
                 val l = object : NsdManager.DiscoveryListener {
                     override fun onDiscoveryStarted(serviceType: String) {}
                     override fun onDiscoveryStopped(serviceType: String) {}
-                    override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) = finish(null)
+                    override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) { discoveryError = errorCode; finish(null) }
                     override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {}
                     override fun onServiceLost(service: NsdServiceInfo) {}
                     override fun onServiceFound(service: NsdServiceInfo) {
                         if (!names.add(service.serviceName ?: "")) return
+                        val i = names.size
+                        index[service.serviceName ?: ""] = i
+                        DiagLog.add(Diag.Event.ServiceFound(i, WatchFinder.nameMatches(service.serviceName ?: "", guid)))
                         // the paired one (by name) goes first
                         if (WatchFinder.nameMatches(service.serviceName ?: "", guid)) {
                             val rest = ArrayList<NsdServiceInfo>(); queue.drainTo(rest); queue.add(service); queue.addAll(rest)
@@ -344,20 +389,22 @@ object WatchInstaller : WatchInstallBridge.Impl {
         }
         listener?.let { try { nsd.stopServiceDiscovery(it) } catch (e: Exception) { } }
         val list = synchronized(resolved) { resolved.toList() }
-        return Found(pick ?: WatchFinder.pick(list, guid, pairedHost), WatchFinder.summary(synchronized(names) { names.toSet() }, list, guid, pairedHost))
+        val chosen = pick ?: WatchFinder.pick(list, guid, pairedHost)
+        DiagLog.add(Diag.Event.SearchEnd(names.size, list.size, chosen != null, System.currentTimeMillis() - t0, discoveryError))
+        return Found(chosen, WatchFinder.summary(synchronized(names) { names.toSet() }, list, guid, pairedHost))
     }
 
     @Suppress("DEPRECATION") // resolveService / host: the replacements need API 34; these still work there.
-    private fun resolveOne(nsd: NsdManager, info: NsdServiceInfo, done: (WatchFinder.Seen?) -> Unit) {
+    private fun resolveOne(nsd: NsdManager, info: NsdServiceInfo, failed: (Int) -> Unit, done: (WatchFinder.Seen?) -> Unit) {
         try {
             nsd.resolveService(info, object : NsdManager.ResolveListener {
-                override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) = done(null)
+                override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) { failed(errorCode); done(null) }
                 override fun onServiceResolved(r: NsdServiceInfo) {
                     val host = (r.host as? Inet4Address)?.hostAddress
                     done(WatchFinder.Seen(r.serviceName ?: info.serviceName ?: "", host, r.port.takeIf { it in 1..65535 }))
                 }
             })
-        } catch (e: Exception) { done(null) }
+        } catch (e: Exception) { failed(-1); done(null) }
     }
 
     // ---- small files, like OneTapPrefs

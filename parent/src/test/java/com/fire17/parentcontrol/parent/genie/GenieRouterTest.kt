@@ -49,7 +49,8 @@ class GenieRouterTest {
     private val actions = FakeActions()
     private val log = MemLog()
     private val sets = mutableListOf<JSONObject>()
-    private val router = GenieRouter(actions, { bound }, { on }, { JSONObject().put("app", "parentcontrol-genie") }, log, { 1_000L }, { sets += it })
+    private var diagLines = listOf("+0s start api=34 carried=0.2.0-next/2 watch_last=-", "+1s state Failed reason=WATCH_NOT_FOUND detail=-")
+    private val router = GenieRouter(actions, { bound }, { on }, { JSONObject().put("app", "parentcontrol-genie") }, log, { 1_000L }, { sets += it }, { diagLines })
 
     private fun send(json: String) = runBlocking { router.handle(json.toByteArray()) }
 
@@ -185,6 +186,27 @@ class GenieRouterTest {
         assertEquals(before, log.rows.size) // reading the log does not grow it
         send("""{"cmd":"ping"}""")
         assertEquals(before, log.rows.size) // nor does ping
+    }
+
+    @Test fun diagIsReadOnlyLoggedAndCarriesOnlyDiagLines() {
+        val before = actions.applied.size
+        val r = send("""{"cmd":"diag"}""").json
+        assertTrue(r.getBoolean("ok"))
+        assertEquals(2, r.getInt("count"))
+        assertEquals("+1s state Failed reason=WATCH_NOT_FOUND detail=-", r.getJSONArray("lines").getString(1))
+        assertEquals("nothing applied", before, actions.applied.size)
+        // the Genie page's log shows that diag was read
+        assertEquals("diag", log.rows.last().getString("cmd"))
+        // only the reply's known keys
+        assertEquals(setOf("ok", "lines", "count"), r.keys().asSequence().toSet())
+        // lines that are not Diag-shaped are dropped (defence in depth)
+        diagLines = listOf("+0s fine", "name=נועה", "no plus", "+1s " + "x".repeat(400), "+2s multi\nline")
+        val r2 = send("""{"cmd":"diag"}""").json
+        assertEquals(1, r2.getInt("count"))
+        assertEquals("+0s fine", r2.getJSONArray("lines").getString(0))
+        // switch off: diag answers OFF like every other verb
+        on = false
+        assertEquals("off", send("""{"cmd":"diag"}""").json.getString("error"))
     }
 
     @Test fun customDayModeIsNull() {

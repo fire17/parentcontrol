@@ -218,4 +218,16 @@ class WatchInstallTest {
         val section = File(moduleDir, "src/main/java/com/fire17/parentcontrol/parent/ui2/WatchInstallSection.kt").readText()
         for (r in Reason.entries) assertTrue(r.name, section.contains("Reason.${r.name} ->"))
     }
+
+    @Test fun onlyTheWatchPageAllowsScreenshots() {
+        // FLAG_SECURE may be cleared in exactly ONE file (the watch page, while shown) and set back on dispose.
+        val src = listOf("src/main/java", "src/next/java").map { File(moduleDir, it) }
+            .flatMap { d -> d.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() }
+        val clearing = src.filter { it.readText().contains("clearFlags(") }.map { it.name }
+        assertEquals(listOf("WatchPage.kt"), clearing)
+        val page = File(moduleDir, "src/main/java/com/fire17/parentcontrol/parent/ui2/WatchPage.kt").readText()
+        assertTrue(page.contains("onDispose { activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE) }"))
+        val main = File(moduleDir, "src/main/java/com/fire17/parentcontrol/parent/MainActivity.kt").readText()
+        assertTrue("the app is still secure by default", main.contains("FLAG_SECURE"))
+    }
 }
