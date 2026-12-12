@@ -1,4 +1,6 @@
 import java.util.zip.ZipFile
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 plugins {
     id("com.android.application")
@@ -313,7 +315,7 @@ class BinaryManifest(val pkg: String?, val versionCode: Long?, val versionName: 
  */
 object ManifestReader {
 fun read(b: ByteArray): BinaryManifest {
-    val bb = java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    val bb = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN)
     fun u16(o: Int) = bb.getShort(o).toInt() and 0xffff
     fun u32(o: Int) = bb.getInt(o)
     if (b.size < 8 || u16(0) != 0x0003) throw GradleException("bundleWatch: AndroidManifest.xml is not binary XML")
