@@ -36,9 +36,14 @@ jobs:
         run: |
           set -eu
           if [ -z "${SIGNING_KEYSTORE_B64:-}" ]; then echo "no signing secret: refusing to build with a throwaway key"; exit 1; fi
-          mkdir -p "$HOME/.android"
-          printf '%s' "$SIGNING_KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
-          chmod 600 "$HOME/.android/debug.keystore"
+          KS="$RUNNER_TEMP/signing.keystore"
+          printf '%s' "$SIGNING_KEYSTORE_B64" | base64 -d > "$KS"
+          chmod 600 "$KS"
+          # Only the certificate's fingerprint is read and compared (a fingerprint is public); the key itself is never shown.
+          got=$(keytool -list -v -keystore "$KS" -storepass android 2>/dev/null | grep -m1 'SHA256:' | sed -E 's/.*SHA256: *//' | tr -d ':' | tr 'A-F' 'a-f')
+          [ "$got" = "$EXPECTED_CERT_SHA256" ] || { echo "the signing secret holds a different key (fingerprint $got)"; exit 1; }
+          # Passed to every Gradle call below, so no build can fall back to a key generated on this machine.
+          echo "SIGN_ARGS=-Pandroid.injected.signing.store.file=$KS -Pandroid.injected.signing.store.password=android -Pandroid.injected.signing.key.alias=androiddebugkey -Pandroid.injected.signing.key.password=android" >> "$GITHUB_ENV"
 
       - name: Versions
         id: v
@@ -50,7 +55,7 @@ jobs:
           echo "watch=$(ver wear/build.gradle.kts)" >> "$GITHUB_OUTPUT"
 
       - name: Build the kid app (ordinary and device-owner builds)
-        run: ./gradlew --no-daemon --stacktrace :kid:assembleRelease :kid:assembleOwner
+        run: ./gradlew --no-daemon --stacktrace $SIGN_ARGS :kid:assembleRelease :kid:assembleOwner
 
       - name: Build the parent app and the watch app (the parent carries the ordinary kid build)
         run: |
@@ -58,7 +63,7 @@ jobs:
           mkdir -p ci-dist
           cp out/kid/outputs/apk/release/kid-release.apk "ci-dist/parentcontrol-kid-${{ steps.v.outputs.kid }}.apk"
           cp out/kid/outputs/apk/owner/kid-owner.apk "ci-dist/parentcontrol-kid-${{ steps.v.outputs.kid }}-owner.apk"
-          ./gradlew --no-daemon --stacktrace -Pnext \
+          ./gradlew --no-daemon --stacktrace $SIGN_ARGS -Pnext \
             "-PbundleKid=$PWD/ci-dist/parentcontrol-kid-${{ steps.v.outputs.kid }}.apk" \
             :parent:assembleRelease :wear:assembleRelease
           cp out/parent/outputs/apk/release/parent-release.apk "ci-dist/parentcontrol-parent-${{ steps.v.outputs.parent }}-next.apk"
