@@ -133,6 +133,9 @@ dependencies {
     // -Pnext only: the watch link (Wearable Data Layer, src/next/java). Adds no <uses-permission> (checked in
     // the AAR manifests of 20.0.1 and its base/basement/tasks); parentPermissionsCheck still guards it.
     if (providers.gradleProperty("next").isPresent) implementation("com.google.android.gms:play-services-wearable:20.0.1")
+    // -Pnext only: "Install on the watch" pairs with the watch's wireless debugging, whose pairing is SPAKE2 (BoringSSL's).
+    // Pure Kotlin, Apache-2.0, 16 KB, no dependencies but kotlin-stdlib, on Maven Central. Used only by src/next AdbLink.
+    if (providers.gradleProperty("next").isPresent) implementation("io.github.dinbtechit:spake2-boringssl:0.1.0")
 
     // JVM unit tests (logic + controller against core's real KidSession). android.jar stubs org.json,
     // so tests get the real artifact (same version core tests use; cached).

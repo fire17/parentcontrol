@@ -78,6 +78,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         locked = lock.policy.isLocked
         parentApp.controller.retrySave()
+        // Watch auto-update (v2 only, opt-in, default OFF): WatchInstallGate decides; without -Pnext there is no installer.
+        com.fire17.parentcontrol.parent.wear.WatchInstallBridge.appOpened(this)
     }
 
     override fun onStop() {

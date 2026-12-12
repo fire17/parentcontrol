@@ -151,6 +151,10 @@ internal fun WatchPage(controller: ParentController, lock: AppLock, onBack: () -
             if (watch == true) Say.OK else Say.NOTE,
         ) else Message(stringResource(R.string.ot_watch_when_on), Say.NOTE)
 
+        // Install / update the watch app carried inside this app (v2 only; shows nothing without -Pnext). Every button
+        // goes through the app lock first, like the rest of this page.
+        WatchInstallSection(guarded = { action -> lock.guard(title, sub, onFail = { lockError = it?.toString() }) { lockError = null; action() } })
+
         lockError?.let { Message(stringResource(R.string.lock_failed, it), Say.PROBLEM) }
         if (saveFailed) Message(stringResource(R.string.ot_save_failed), Say.PROBLEM)
     }
