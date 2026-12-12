@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Exactly permissions-baseline.txt; parentPermissionsCheck fails the build on any difference. -->
+    <!-- iroh: dial the kid phone (relay + direct paths). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Retry a waiting change as soon as the network comes back. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- QR scan of the kid's pairing code. Declared per the brief; the scanner itself is NOT DONE
+         (a stub: no camera library is cached), so nothing requests it at runtime yet. -->
+    <!-- Reserved for "your change was applied / could not be applied" notifications; not requested yet. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- App lock: fingerprint/face or the phone's PIN before opening and before changes. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
+    <!-- The camera is optional: paste/type pairing works without one (the emulator test has none). -->
+
+    <application
+        android:name=".android.ParentApp"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:label="${appLabel}"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- 0.1.1: the kid's pairing QR holds a `pcontrol:` text. Scanning it with the phone's own
+                 camera (or tapping it as a link) opens this app with the text filled in. The link only
+                 FILLS the field: the app lock comes first and the parent still taps Connect. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="pcontrol" />
+            </intent-filter>
+        </activity>
+
+        <!-- Quick mode switch: the ONLY screen that applies a quick change. Not exported (only this
+             app's own immutable PendingIntents reach it), NOT showWhenLocked (the phone must be
+             unlocked), its own task so it never pulls MainActivity up. FLAG_SECURE is set in code. -->
+        <activity
+            android:name=".QuickChangeActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="${applicationId}.quick"
+            android:launchMode="singleTask" />
+
+        <!-- Quick Settings tile: only opens QuickChangeActivity after unlockAndRun. Exported only to
+             the system UI (BIND_QUICK_SETTINGS_TILE guards the component; it is not a uses-permission). -->
+        <service
+            android:name=".android.QuickTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_quick_mode"
+            android:label="@string/quick_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Home-screen widget: three buttons that only OPEN QuickChangeActivity (immutable, explicit).
+             Exported only for the launcher's APPWIDGET_UPDATE broadcast; it applies nothing. -->
+        <receiver
+            android:name=".android.QuickWidgetProvider"
+            android:exported="true"
+            android:label="@string/quick_widget_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quick_widget_info" />
+        </receiver>
+        <!-- Optional background check for the child's requests (RequestCheck.kt), OFF by default. Platform
+             JobScheduler: BIND_JOB_SERVICE guards it (a service permission, not a uses-permission). -->
+        <service
+            android:name=".android.RequestCheckJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+    </application>
+</manifest>

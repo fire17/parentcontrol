@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rules v2: the weekly schedule (routines). Hebrew default; same keys in values-en/strings_weekly.xml. -->
+<resources>
+    <!-- child screen + list -->
+    <string name="wk_title">לוח שבועי</string>
+    <string name="wk_body">זמנים שחוזרים כל שבוע, כמו שיעורי בית או שינה. בזמנים האלה חל מה שתבחרו כאן, ובשאר הזמן חל היום הרגיל.</string>
+    <string name="wk_none">אין עדיין זמנים קבועים. הטלפון פועל לפי היום הרגיל.</string>
+    <string name="wk_open_editor">עריכת הלוח השבועי</string>
+    <string name="wk_add">הוספת שגרה</string>
+    <string name="wk_max">הגעתם למספר הגדול ביותר של שגרות (%1$d). מחקו אחת כדי להוסיף.</string>
+    <string name="wk_pending">ממתין: שינוי בלוח השבועי, יוחל כשהטלפון יהיה זמין</string>
+    <string name="wk_more">ועוד %1$d</string>
+
+    <!-- one routine -->
+    <string name="wk_new_title">שגרה חדשה</string>
+    <string name="wk_edit_title">עריכת שגרה</string>
+    <string name="wk_name">שם</string>
+    <string name="wk_name_hint">למשל: שיעורי בית</string>
+    <string name="wk_name_helper">הילד רואה את השם הזה כשמשהו נעול.</string>
+    <string name="wk_days">ימים</string>
+    <string name="wk_days_school">א׳–ה׳</string>
+    <string name="wk_days_every">כל יום</string>
+    <string name="wk_days_weekend">שישי ושבת</string>
+    <string name="wk_hours">שעות</string>
+    <string name="wk_from">משעה</string>
+    <string name="wk_to">עד שעה</string>
+    <string name="wk_hour_down">שעה אחורה</string>
+    <string name="wk_hour_up">שעה קדימה</string>
+    <string name="wk_min_down">5 דקות אחורה</string>
+    <string name="wk_min_up">5 דקות קדימה</string>
+    <string name="wk_next_day">נגמר למחרת בשעה %1$s.</string>
+    <string name="wk_all_day">כל היממה, 24 שעות.</string>
+    <string name="wk_length">משך: %1$s</string>
+    <string name="wk_len_hm">%1$d ש׳ ו־%2$d דק׳</string>
+    <string name="wk_what">מה קורה בזמן הזה</string>
+    <string name="wk_others_desc">כל אפליקציה שלא בחרתם בנפרד למטה.</string>
+    <string name="wk_same_as_day">בלי שינוי</string>
+    <string name="wk_calls">שיחות</string>
+    <string name="wk_calls_desc">שיחות להורים ולמספרי חירום תמיד עובדות.</string>
+    <string name="wk_calls_anyone">לכולם</string>
+    <string name="wk_calls_parents">להורים</string>
+    <string name="wk_apps">אפליקציות בנפרד</string>
+    <string name="wk_apps_desc">אפליקציה שתבחרו כאן תהיה פתוחה או נעולה בזמן הזה, בלי קשר לשאר.</string>
+    <string name="wk_app_follow">כמו השאר</string>
+    <string name="wk_apps_none_named">לא נבחרה אפליקציה בנפרד.</string>
+    <string name="wk_overlap">חופף ל: %1$s. בזמן שהן חופפות, מה שנעול באחת מהן יהיה נעול.</string>
+    <string name="wk_ok">אישור</string>
+    <string name="wk_delete">מחיקת השגרה</string>
+    <string name="wk_delete_confirm">למחוק את ״%1$s״? המחיקה תחול אחרי ״שמור״.</string>
+    <string name="wk_after_ok">השינוי יישלח לטלפון של הילד כשתלחצו ״שמור״.</string>
+
+    <!-- problems -->
+    <string name="wk_err_NAME_EMPTY">צריך לתת שם.</string>
+    <string name="wk_err_NAME_TOO_LONG">השם ארוך מדי.</string>
+    <string name="wk_err_NAME_INVALID">יש בשם תו שאי אפשר להשתמש בו.</string>
+    <string name="wk_err_NO_DAYS">בחרו לפחות יום אחד.</string>
+    <string name="wk_err_NOTHING_CHANGES">בחרו מה משתנה בזמן הזה.</string>
+    <string name="wk_err_TOO_MANY">אי אפשר להוסיף עוד שגרות.</string>
+    <string name="wk_err_TOO_MANY_APPS">יותר מדי אפליקציות בשגרה אחת.</string>
+    <string name="wk_err_INVALID">משהו בשגרה לא תקין. בדקו ונסו שוב.</string>
+
+    <!-- one-line summary -->
+    <string name="wk_sum_others_locked">כל השאר נעול</string>
+    <string name="wk_sum_others_open">כל השאר פתוח</string>
+    <string name="wk_sum_calls_parents">שיחות רק להורים</string>
+    <string name="wk_sum_calls_anyone">שיחות לכולם</string>
+    <string name="wk_sum_open_one">אפליקציה אחת פתוחה</string>
+    <string name="wk_sum_open">%1$d אפליקציות פתוחות</string>
+    <string name="wk_sum_locked_one">אפליקציה אחת נעולה</string>
+    <string name="wk_sum_locked">%1$d אפליקציות נעולות</string>
+    <string name="wk_range">%1$s–%2$s</string>
+
+    <!-- days, ISO numbers (1 = Monday) -->
+    <string name="wk_day_1">ב׳</string>
+    <string name="wk_day_2">ג׳</string>
+    <string name="wk_day_3">ד׳</string>
+    <string name="wk_day_4">ה׳</string>
+    <string name="wk_day_5">ו׳</string>
+    <string name="wk_day_6">ש׳</string>
+    <string name="wk_day_7">א׳</string>
+    <string name="wk_day_long_1">שני</string>
+    <string name="wk_day_long_2">שלישי</string>
+    <string name="wk_day_long_3">רביעי</string>
+    <string name="wk_day_long_4">חמישי</string>
+    <string name="wk_day_long_5">שישי</string>
+    <string name="wk_day_long_6">שבת</string>
+    <string name="wk_day_long_7">ראשון</string>
+</resources>

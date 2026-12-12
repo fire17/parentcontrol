@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Parent v2, slice 1. English; the Hebrew default is values/strings_v2.xml. -->
+<resources>
+    <string name="v2_app_name">Parental controls · new</string>
+
+    <string name="v2_tab_home">Home</string>
+    <string name="v2_tab_rules">Rules</string>
+    <string name="v2_tab_settings">Settings</string>
+
+    <string name="v2_connect_child">Connect a child\'s phone</string>
+    <string name="v2_connect_again">Connect again</string>
+    <string name="v2_for_child">For %1$s</string>
+    <string name="v2_custom_day">Custom day</string>
+    <string name="v2_custom_day_desc">Each app as you set it.</string>
+    <string name="v2_afterwards">Afterwards: %1$s</string>
+    <string name="v2_mode_label">Mode</string>
+    <string name="v2_just_for_now">Just for now</string>
+    <string name="v2_limited_needs_number">To switch to Limited, add a parent\'s number first.</string>
+    <string name="v2_reading">Reading the state from the child\'s phone…</string>
+    <string name="v2_offline">No internet on this phone. Changes will wait until it is back.</string>
+    <string name="v2_kid_app_old">The kid app is out of date. Some options are unavailable.</string>
+    <string name="v2_no_answer">The child\'s phone did not answer just now. Showing the last state received.</string>
+
+    <string name="v2_rules_title">Rules</string>
+    <string name="v2_rules_empty">Rules appear here once a child\'s phone is connected.</string>
+    <plurals name="v2_routines">
+        <item quantity="one">One routine</item>
+        <item quantity="other">%d routines</item>
+    </plurals>
+
+    <string name="v2_children">Children</string>
+    <string name="v2_this_phone">This phone</string>
+    <string name="v2_notifications">Notifications</string>
+    <string name="v2_shortcuts">Shortcuts</string>
+    <string name="v2_what_child_sees">What the child sees</string>
+    <string name="v2_home_screen">Home screen</string>
+    <string name="v2_look">Look</string>
+    <string name="v2_child_chooses"> · the child chooses</string>
+    <string name="v2_app_switcher">App switcher</string>
+    <string name="v2_block_screen">Block screen</string>
+    <string name="v2_heads_up">Heads-up before time ends</string>
+    <string name="v2_on">On</string>
+    <string name="v2_off">Off</string>
+    <string name="v2_people">People</string>
+    <string name="v2_parents_numbers">Parents\' numbers</string>
+    <plurals name="v2_numbers">
+        <item quantity="one">One number</item>
+        <item quantity="other">%d numbers</item>
+    </plurals>
+    <string name="v2_another_parent">Another parent</string>
+    <string name="v2_health">Health and permissions</string>
+    <string name="v2_health_ok">All fine</string>
+    <string name="v2_health_one">One permission missing</string>
+    <string name="v2_health_many">%1$d permissions missing</string>
+    <string name="v2_override_code">Override code</string>
+    <string name="v2_rename">Rename</string>
+    <string name="v2_remove">Remove from this phone</string>
+    <!-- Band B (§4.8) -->
+    <string name="guide_title">Finish setting up</string>
+    <string name="guide_hide">Hide</string>
+    <string name="guide_progress">%1$d of 5</string>
+    <string name="guide_ready">The child\'s phone is ready</string>
+    <string name="guide_health_missing">Permissions are missing on the child\'s phone</string>
+    <string name="guide_health_missing_desc">Without them some locks will not work.</string>
+    <string name="guide_try">First try: lock, then end</string>
+    <string name="guide_try_desc">Tap \"Lock everything\", look at your child\'s phone, then \"End\".</string>
+    <string name="guide_try_old">First try: choose a mode and look at your child\'s phone.</string>
+    <string name="guide_numbers">Parents\' numbers</string>
+    <string name="guide_numbers_desc">Your child can always call them.</string>
+    <string name="guide_day">The normal day</string>
+    <string name="guide_day_desc">What is open when nothing special is on.</string>
+    <string name="guide_pin">An override code</string>
+    <string name="guide_pin_desc">For when this phone is not with you.</string>
+    <string name="guide_done">Setup complete. From here, everything in your own time.</string>
+    <string name="guide_row">Finish setting up · %1$d of 5</string>
+    <string name="day_title">What is open on a normal day?</string>
+    <string name="day_partial_next">You choose which apps in the next step.</string>
+    <string name="day_leave">Leave it as it is</string>
+    <string name="day_app_by_app">App by app</string>
+    <string name="v2_now_open_short">Open an app</string>
+
+    <!-- Rules root (§5.2, slice 4) -->
+    <plurals name="v2_rules_timed">
+        <item quantity="one">1 with a daily time</item>
+        <item quantity="other">%d with a daily time</item>
+    </plurals>
+    <plurals name="v2_rules_timed_apps">
+        <item quantity="one">1 app with a daily time</item>
+        <item quantity="other">%d apps with a daily time</item>
+    </plurals>
+    <string name="v2_rules_legend_solid">Solid bar: locks</string>
+    <string name="v2_rules_legend_outlined">Outlined bar: opens</string>
+    <string name="v2_rules_strip_desc">The week in one picture: the routines by day and hour</string>
+</resources>

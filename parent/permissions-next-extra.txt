@@ -1,0 +1,5 @@
+# Added to permissions-baseline.txt ONLY for the -Pnext build (parent v2): the Genie link (genie/SAFETY.md).
+# parentPermissionsCheck then needs the merged manifest to equal baseline + these, exactly. Lead's OK: 2026-12-03.
+android.permission.FOREGROUND_SERVICE
+android.permission.FOREGROUND_SERVICE_SPECIAL_USE
+android.permission.RECEIVE_BOOT_COMPLETED

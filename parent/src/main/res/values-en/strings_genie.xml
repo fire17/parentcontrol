@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Genie link (genie/PROTOCOL.md): English. -->
+<resources>
+    <string name="genie_title">Connect to my Genie</string>
+    <string name="genie_intro">Your Genie (your agent on WhatsApp) can lock or release your child\'s phone, or change its mode, with one command. It sees nothing about your child.</string>
+    <string name="genie_switch">Genie link</string>
+    <string name="genie_switch_off_note">Off. The Genie cannot change anything.</string>
+    <string name="genie_switch_on_note">On. A command from the Genie is applied at once, with no confirmation on this phone.</string>
+    <string name="genie_lock_subtitle">To turn on the Genie link</string>
+    <string name="genie_warning">Every command is listed below and shown in the notification. Whoever controls the Genie can change your child\'s phone without touching this phone.</string>
+    <string name="genie_pair_label">Connect</string>
+    <string name="genie_pair_steps">Tap \"Share with my Genie\" and send the line to your Genie, from your own WhatsApp.</string>
+    <string name="genie_code_none">No code is active. Tap \"Share with my Genie\" for a new one.</string>
+    <string name="genie_code_note">The code works for 30 minutes and for one connection only.</string>
+    <string name="genie_share">Share with my Genie</string>
+    <string name="genie_paired_label">Connected</string>
+    <string name="genie_paired_with">Connected to %1$s since %2$s</string>
+    <string name="genie_listening">The link is on</string>
+    <string name="genie_not_listening">The link is not on right now (no network, or stopped from the notification)</string>
+    <string name="genie_forget">Forget my Genie</string>
+    <string name="genie_forget_title">Forget the Genie?</string>
+    <string name="genie_forget_body">The Genie will not be able to send commands anymore. To connect again you will share a new line.</string>
+    <string name="genie_forget_yes">Forget</string>
+    <string name="genie_log_label">What the Genie did</string>
+    <string name="genie_log_empty">Nothing yet.</string>
+    <string name="genie_all_children">all children</string>
+    <string name="genie_child_n">child %1$d</string>
+    <string name="genie_a_full">Full</string>
+    <string name="genie_a_partial">Partial</string>
+    <string name="genie_a_limited">Limited</string>
+    <string name="genie_a_lock">Lock everything</string>
+    <string name="genie_a_unlock">End the lock</string>
+    <string name="genie_a_other">Unknown command</string>
+    <string name="genie_c_status">Status check</string>
+    <string name="genie_c_ping">Link check</string>
+    <string name="genie_o_sent">done</string>
+    <string name="genie_o_waiting">waiting for the child\'s phone</string>
+    <string name="genie_o_needs_app">choose in the app first</string>
+    <string name="genie_o_failed">not done</string>
+    <string name="genie_o_off">the link is off</string>
+    <string name="genie_o_refused">refused</string>
+    <string name="genie_e_paired">A Genie connected</string>
+    <string name="genie_e_refused">Another Genie was refused</string>
+    <string name="genie_e_wrong_code">Wrong code</string>
+    <string name="genie_e_closed">5 wrong codes: pairing closed. Open this page for a new code</string>
+    <string name="genie_e_code_new">New code</string>
+    <string name="genie_e_forgot">The Genie was forgotten</string>
+    <string name="genie_e_on">Link turned on</string>
+    <string name="genie_e_off">Link turned off</string>
+    <string name="genie_n_channel">Genie link</string>
+    <string name="genie_n_title">Your Genie can change your children\'s mode</string>
+    <string name="genie_n_body_paired">Connected. No command yet.</string>
+    <string name="genie_n_body_pairing">Waiting for the Genie to connect.</string>
+    <string name="genie_n_last">Last: %1$s → %2$s: %3$s · %4$s</string>
+    <string name="genie_n_stop">Stop</string>
+    <string name="genie_arrow">→</string>
+</resources>

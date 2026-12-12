@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_channel_name">Quick mode buttons</string>
+    <string name="quick_channel_desc">An ongoing notification per child with mode buttons. Every change needs the phone unlocked and the app lock.</string>
+    <string name="quick_notif_text">Now: %1$s</string>
+    <string name="quick_notif_text_pending">Now: %1$s · waiting: %2$s</string>
+    <string name="quick_notif_unknown">No status from the child\'s phone yet.</string>
+    <string name="quick_notif_title_public">Parental control</string>
+    <string name="quick_notif_text_public">Quick mode change</string>
+    <string name="quick_tile_label">Parental mode</string>
+    <string name="quick_unlocking">Opening…</string>
+    <string name="quick_pick_child">Which child?</string>
+    <string name="quick_pick_mode">Switch to which mode?</string>
+    <string name="quick_confirm_title">Change mode?</string>
+    <string name="quick_confirm_line">%1$s → %2$s</string>
+    <string name="quick_now_line">Now: %1$s</string>
+    <string name="quick_confirm">Confirm</string>
+    <string name="quick_needs_apps">Partial needs a list of apps first. Open the app to choose them.</string>
+    <string name="quick_needs_contacts">Limited needs the parents\' numbers first. Open the app to add them.</string>
+    <string name="quick_open_app">Open the app</string>
+    <string name="quick_done_sent">Sent and applied</string>
+    <string name="quick_done_waiting">Waiting until the child\'s phone is reachable</string>
+    <string name="quick_done_failed">Not sent</string>
+    <string name="quick_close">Close</string>
+    <string name="quick_setting_title">Quick mode buttons in notifications</string>
+    <string name="quick_setting_desc">An ongoing notification per child with Full / Partial / Limited buttons. Every change needs the phone unlocked and the app lock. The child\'s name is not shown on the lock screen.</string>
+    <string name="quick_setting_denied">Notifications are not allowed. You can turn them on in the phone\'s settings.</string>
+    <string name="quick_widget_title">Parental control · change mode</string>
+    <string name="quick_widget_desc">Three mode buttons. Every change needs the phone unlocked and the app lock, then choosing the child and confirming.</string>
+</resources>

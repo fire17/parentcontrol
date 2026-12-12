@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget sheet: the app's light surface with a hairline (Design.kt LightColors bg / hairline). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FFF4F2EC" />
+    <stroke android:width="1dp" android:color="#FFE0DCD2" />
+    <corners android:radius="22dp" />
+</shape>

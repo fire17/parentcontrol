@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The child's requests ("ask permission", בקש רשות) in the parent app: RequestsUi.kt, RequestCheck.kt. -->
+<resources>
+    <string name="rq_title">Permission requests</string>
+    <string name="rq_switch_title">The child can ask permission</string>
+    <string name="rq_switch_desc">The lock screen shows an \"Ask permission\" button for 15, 30 or 60 minutes. The request reaches you when this app opens or refreshes.</string>
+    <string name="rq_none">No permission requests waiting.</string>
+    <string name="rq_wants">Asks for %1$s</string>
+    <string name="rq_sent_at">Sent at %1$s</string>
+    <string name="rq_approve_for">Approve for:</string>
+    <string name="rq_approve">Approve for %1$s</string>
+    <string name="rq_deny">Not now</string>
+    <string name="rq_answering">The answer is on its way to the phone</string>
+    <string name="rq_once_name">Approved: %1$s</string>
+    <string name="rq_pull_note">Permission requests update when the app opens and when you tap refresh. A request not answered within an hour is deleted.</string>
+    <string name="rq_badge_one">Asks permission</string>
+    <string name="rq_badge">%1$d permission requests</string>
+    <string name="rq_check_title">Check for permission requests in the background</string>
+    <string name="rq_check_desc">About every 15 minutes, when Android allows it. Not instant. After the phone restarts it starts again when you open the app.</string>
+    <string name="rq_notif_channel">Children\'s permission requests</string>
+    <string name="rq_notif_title">%1$s asks permission</string>
+    <string name="rq_notif_text">Open the app to answer.</string>
+    <string name="rq_notif_public">New permission request</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The three switches on the child's phone, changed from here (KidOptsUi.kt). English; same keys as values/. -->
+<resources>
+    <string name="opts_action">On the child\'s phone</string>
+    <string name="opts_title">On the child\'s phone</string>
+    <string name="opts_body">Three settings of the child\'s phone. A change is sent at once; they can also be changed on the child\'s phone with the PIN.</string>
+    <string name="opts_switcher_title">Block the app-switching screen</string>
+    <string name="opts_switcher_desc">Extra restrictive: the screen for switching between open apps is blocked too, in Partial and Limited mode. When off, that screen stays open and any app not allowed is still blocked when it is picked.</string>
+    <string name="opts_reasons_title">Say why and until when</string>
+    <string name="opts_reasons_desc">The block screen tells the child why the app is closed and until when. When off, it only says it is not available.</string>
+    <string name="opts_warnings_title">Heads-up before time runs out</string>
+    <string name="opts_warnings_desc">A quiet heads-up to the child 5 minutes and 1 minute before a timed app\'s time ends.</string>
+    <string name="opts_update_kid">To change these from here, update the app on the child\'s phone.</string>
+    <string name="opts_not_known">Not known yet what is set on the child\'s phone. We will check when it is reachable.</string>
+    <string name="opts_failed">The change was not saved. Showing what the child\'s phone last reported.</string>
+    <string name="opts_saved">Saved on the child\'s phone.</string>
+    <string name="opts_sw_title">The app switcher screen</string>
+    <string name="opts_sw_regular">Regular</string>
+    <string name="opts_sw_regular_desc">The phone\'s own screen. An app that is not allowed is still blocked when it is picked.</string>
+    <string name="opts_sw_ours">Ours</string>
+    <string name="opts_sw_ours_desc">Our own screen opens instead, with only the apps allowed right now, most recent first.</string>
+    <string name="opts_sw_blocked">Blocked</string>
+    <string name="opts_sw_blocked_desc">Extra restrictive: this screen is blocked too, in Partial and Limited mode.</string>
+    <string name="opts_sw_ours_update">To choose this, update the app on the child\'s phone.</string>
+    <string name="opts_sw_update_parent">The child\'s phone has a choice this app does not know yet. To see and change it, update this app.</string>
+</resources>

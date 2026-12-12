@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- -Pnext only. Adaptive icon (minSdk 29): the shield on the ink tile; monochrome for themed icons. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_v2_bg" />
+    <foreground android:drawable="@drawable/ic_launcher_v2_fg" />
+    <monochrome android:drawable="@drawable/ic_launcher_v2_fg" />
+</adaptive-icon>

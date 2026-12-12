@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Quick mode switch (notification buttons + Quick Settings tile). Hebrew default; same keys in values-en/. -->
+<resources>
+    <string name="quick_channel_name">כפתורי מצב מהירים</string>
+    <string name="quick_channel_desc">התראה קבועה לכל ילד עם כפתורים לשינוי המצב. כל שינוי דורש פתיחת הטלפון ונעילת האפליקציה.</string>
+    <string name="quick_notif_text">עכשיו: %1$s</string>
+    <string name="quick_notif_text_pending">עכשיו: %1$s · ממתין: %2$s</string>
+    <string name="quick_notif_unknown">עדיין אין מצב מהטלפון של הילד.</string>
+    <string name="quick_notif_title_public">בקרת הורים</string>
+    <string name="quick_notif_text_public">שינוי מצב מהיר</string>
+    <string name="quick_tile_label">מצב בקרה</string>
+    <string name="quick_unlocking">פותח…</string>
+    <string name="quick_pick_child">לאיזה ילד?</string>
+    <string name="quick_pick_mode">לאיזה מצב לעבור?</string>
+    <string name="quick_confirm_title">לשנות מצב?</string>
+    <string name="quick_confirm_line">%1$s ← %2$s</string>
+    <string name="quick_now_line">עכשיו: %1$s</string>
+    <string name="quick_confirm">אישור</string>
+    <string name="quick_needs_apps">כדי לעבור למצב חלקי צריך קודם לבחור אפליקציות. פתחו את האפליקציה.</string>
+    <string name="quick_needs_contacts">כדי לעבור למצב מוגבל צריך קודם להוסיף מספרי טלפון של ההורים. פתחו את האפליקציה.</string>
+    <string name="quick_open_app">פתח את האפליקציה</string>
+    <string name="quick_done_sent">נשלח ועודכן</string>
+    <string name="quick_done_waiting">ממתין עד שהטלפון של הילד יהיה זמין</string>
+    <string name="quick_done_failed">לא נשלח</string>
+    <string name="quick_close">סגור</string>
+    <string name="quick_setting_title">כפתורי מצב מהירים בהתראות</string>
+    <string name="quick_setting_desc">התראה קבועה לכל ילד עם כפתורי מלא / חלקי / מוגבל. כל שינוי דורש לפתוח את הטלפון ואת נעילת האפליקציה. במסך הנעול לא מוצג שם הילד.</string>
+    <string name="quick_setting_denied">אין הרשאה להציג התראות. אפשר להפעיל אותה בהגדרות הטלפון.</string>
+    <string name="quick_widget_title">בקרת הורים · שינוי מצב</string>
+    <string name="quick_widget_desc">שלושה כפתורי מצב. כל שינוי דורש לפתוח את הטלפון ואת נעילת האפליקציה, ואז בחירת ילד ואישור.</string>
+</resources>

@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- DESIGN §Kid app permissions baseline (= permissions-baseline.txt, checked at build by
+         kidPermissionsCheck). NO AccessibilityService, NO screen capture, NO location, NO
+         contacts/SMS/call-log read, NO RECORD_AUDIO (phase 2) (D7). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+
+    <application
+        android:allowBackup="false"
+        android:label="@string/app_name"
+        android:icon="@drawable/ic_shield"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+
+        <!-- The kid phone's home screen (launcher). singleTask: the guard brings THIS instance up
+             by explicit component (never ACTION_MAIN + HOME). -->
+        <activity
+            android:name=".HomeActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:clearTaskOnLaunch="true"
+            android:excludeFromRecents="true"
+            android:resizeableActivity="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 0.4.0: "be the phone's home screen" lives on this alias, so a parent (with the PIN) can
+             switch it off: the app then no longer qualifies as a home screen and Android goes back
+             to the phone's own one (lock-only mode, or a released phone). See KidControl. -->
+        <activity-alias
+            android:name=".HomeAlias"
+            android:targetActivity=".HomeActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Foreground service, type specialUse (lead review: NOT dataSync on targetSdk 35). -->
+        <service
+            android:name=".GuardService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="parental-controls guard: watches the foreground app to enforce the parent's mode and accepts the paired parent phone's connection" />
+        </service>
+
+        <!-- Hides notifications of apps the parent has not allowed (PARTIAL/LIMITED only). Bound only
+             by the system, after a person switched on Notification access. No uses-permission. The
+             listener reads only package name, key and clearable; never the content. "ongoing" is
+             left out of the filter: those cannot be cancelled anyway. -->
+        <service
+            android:name=".KidNotificationGuard"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.notification.default_filter_types"
+                android:value="conversations|alerting|silent" />
+        </service>
+
+        <!-- DESIGN D10: LIMITED's calls-to-parents-only. Bound by telecom only while we hold
+             ROLE_CALL_REDIRECTION. -->
+        <service
+            android:name=".CallRuleService"
+            android:exported="true"
+            android:permission="android.permission.BIND_CALL_REDIRECTION_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.CallRedirectionService" />
+            </intent-filter>
+        </service>
+
+        <!-- 0.2.0: the kid app as the phone's digital assistant. The system binds these only after a
+             person chose this app under "digital assistant app". The bind permission below is held
+             by the system alone, so no other app can reach these services. -->
+        <service
+            android:name=".KidAssistService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.voice_interaction"
+                android:resource="@xml/kid_assist_interaction" />
+        </service>
+
+        <service
+            android:name=".KidAssistSessionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION" />
+
+        <service
+            android:name=".KidRecognitionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <intent-filter>
+                <action android:name="android.speech.RecognitionService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.speech"
+                android:resource="@xml/kid_recognizer" />
+        </service>
+
+        <!-- The assistant gesture and the guard's block screen land here; it only forwards to Home. -->
+        <activity
+            android:name=".KidAssistActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.fire17.parentcontrol.kid.assist"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Our own app switcher (switcher mode "ours", SwitcherMode.kt): only the guard starts it,
+             when the phone's switcher screen comes up while anything is restricted. Its own task, not
+             in recents, not exported. No new permission. -->
+        <activity
+            android:name=".OurSwitcherActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.fire17.parentcontrol.kid.switcher"
+            android:resizeableActivity="true" />
+
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

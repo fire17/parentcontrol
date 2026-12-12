@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Right now", start later (LaterEdit.kt / LaterUi.kt). Same keys in values-en/strings_later.xml. -->
+<resources>
+    <string name="rl_start_later">להתחיל מאוחר יותר</string>
+    <string name="rl_starts">מתי מתחיל</string>
+    <string name="rl_now">עכשיו</string>
+    <string name="rl_today">היום</string>
+    <string name="rl_tomorrow">מחר</string>
+    <string name="rl_start_time">שעת התחלה</string>
+    <string name="rl_ends">מתי נגמר</string>
+    <string name="rl_until_pick">עד שעה…</string>
+    <string name="rl_end_time">עד השעה</string>
+    <string name="rl_schedule">לקבוע</string>
+    <string name="rl_back">חזרה</string>
+    <string name="rl_name_later">נעול</string>
+    <string name="rl_list_title">פעיל ומתוכנן</string>
+
+    <!-- "היום ב־18:00", "מחר ב־07:00", "ב־4.12 ב־07:00" -->
+    <string name="rl_day_today">היום</string>
+    <string name="rl_day_tomorrow">מחר</string>
+    <string name="rl_day_date">ב־%1$s</string>
+    <string name="rl_day_at">%1$s ב־%2$s</string>
+    <string name="rl_row_starts">מתחיל %1$s</string>
+
+    <!-- refused: one plain sentence, nothing is sent -->
+    <string name="rl_err_START_PAST">השעה הזאת כבר עברה היום. בחרו שעה מאוחרת יותר, או מחר.</string>
+    <string name="rl_err_END_NOT_AFTER_START">הסיום צריך להיות אחרי ההתחלה.</string>
+    <string name="rl_err_TOO_LONG">שינוי אחד יכול להימשך עד 12 שעות.</string>
+    <string name="rl_err_TOO_MANY">יש כבר 64 שינויים חד־פעמיים. סיימו או בטלו אחד קודם.</string>
+    <string name="rl_err_NO_APP">בחרו אפליקציה קודם.</string>
+</resources>

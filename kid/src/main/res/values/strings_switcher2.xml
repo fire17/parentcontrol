@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Our own app switcher: what the CHILD reads (sent to the owner for approval 2026-12-03). -->
+    <string name="sw2_home">בית</string>
+    <string name="sw2_empty">אין כרגע אפליקציות לעבור אליהן</string>
+    <!-- The PIN-gated card on the kid phone: three choices, one plain sentence each. -->
+    <string name="sw2_now_regular">עכשיו: רגיל. מסך המעבר של הטלפון פתוח. אפליקציה שלא אושרה עדיין נחסמת כשבוחרים בה.</string>
+    <string name="sw2_now_ours">עכשיו: שלנו. במקום מסך המעבר של הטלפון נפתח מסך שלנו, רק עם אפליקציות שמותרות עכשיו.</string>
+    <string name="sw2_now_blocked">עכשיו: חסום. מסך המעבר בין אפליקציות חסום במצב חלקי ומוגבל.</string>
+    <string name="sw2_regular">רגיל</string>
+    <string name="sw2_ours">שלנו</string>
+    <string name="sw2_blocked">חסום</string>
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the child sees per app (CardOptionsUi.kt): show / tap / message. Hebrew default; same keys in values-en/strings_cards.xml. -->
+<resources>
+    <string name="cd_show_title">להציג במסך הבית</string>
+    <string name="cd_show_when_open">רק כשפתוחה</string>
+    <string name="cd_show_always">תמיד, מעומעמת כשנעולה</string>
+    <string name="cd_show_never">אף פעם</string>
+    <string name="cd_show_never_note">אפליקציה מוסתרת אינה חסומה: כשהיא פתוחה לשימוש, אפליקציה אחרת עדיין יכולה לפתוח אותה.</string>
+    <string name="cd_tap_title">כשנוגעים באפליקציה נעולה</string>
+    <string name="cd_tap_ask">מסך חסימה עם בקשת רשות</string>
+    <string name="cd_tap_message">מסך חסימה בלי בקשה</string>
+    <string name="cd_tap_nothing">לא קורה כלום</string>
+    <string name="cd_tap_ask_off">בקשת רשות כבויה כרגע לילד הזה, אז יופיע מסך החסימה בלי בקשה.</string>
+    <string name="cd_lock_only_note">מסך הבית של הטלפון עצמו מתעלם משתי הבחירות האלה: כל האפליקציות מוצגות בו, ו״לא קורה כלום״ מציג את מסך החסימה.</string>
+    <string name="cd_msg_title">הודעה לילד</string>
+    <string name="cd_msg_desc">מופיעה במסך החסימה של האפליקציה הזו, בדיוק כפי שכתבתם.</string>
+    <string name="cd_msg_placeholder">לא חובה</string>
+    <string name="cd_msg_left">נשארו %1$d תווים</string>
+    <string name="cd_msg_bad">אפשר רק טקסט רגיל בשורה אחת.</string>
+    <string name="cd_general_title">הודעה כללית לילד</string>
+    <string name="cd_general_desc">מופיעה במסך החסימה של כל אפליקציה שאין לה הודעה משלה.</string>
+    <string name="cd_needs_update">כדי לבחור מה הילד רואה, צריך לעדכן את האפליקציה בטלפון של הילד.</string>
+</resources>

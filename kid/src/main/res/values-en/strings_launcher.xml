@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher home (2026-12-02). Same keys as values/strings_launcher.xml. -->
+<resources>
+    <string name="launcher_menu_title">Home screen</string>
+    <string name="launcher_menu_hint">Open the menu</string>
+    <string name="launcher_edit">Arrange the screen</string>
+    <string name="launcher_add_widget">Add a widget</string>
+    <string name="launcher_add_page">New page</string>
+    <string name="launcher_done">Done</string>
+    <string name="launcher_for_parents">For parents</string>
+    <string name="launcher_widgets_title">Add a widget</string>
+    <string name="launcher_widgets_none">All widgets are already on the screen</string>
+    <string name="launcher_w_mode">Mode</string>
+    <string name="launcher_w_clock">Clock</string>
+    <string name="launcher_w_call">Call %1$s</string>
+    <string name="launcher_remove">Remove: %1$s</string>
+    <string name="launcher_page">Page %1$d of %2$d</string>
+</resources>

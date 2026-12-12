@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sw2_home">Home</string>
+    <string name="sw2_empty">No apps to switch to right now</string>
+    <string name="sw2_now_regular">Now: regular. The phone\'s own app switcher is open. An app that is not allowed is still blocked when it is picked.</string>
+    <string name="sw2_now_ours">Now: ours. Instead of the phone\'s switcher, our own screen opens, with only the apps allowed right now.</string>
+    <string name="sw2_now_blocked">Now: blocked. The app switcher screen is blocked in partial and limited mode.</string>
+    <string name="sw2_regular">Regular</string>
+    <string name="sw2_ours">Ours</string>
+    <string name="sw2_blocked">Blocked</string>
+</resources>

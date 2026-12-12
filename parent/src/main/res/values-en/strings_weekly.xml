@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rules v2: the weekly schedule (routines). English; same keys as values/strings_weekly.xml. -->
+<resources>
+    <!-- child screen + list -->
+    <string name="wk_title">Weekly schedule</string>
+    <string name="wk_body">Times that repeat every week, like homework or bedtime. During them, what you choose here applies; the rest of the time, the normal day applies.</string>
+    <string name="wk_none">No set times yet. The phone follows the normal day.</string>
+    <string name="wk_open_editor">Edit the weekly schedule</string>
+    <string name="wk_add">Add a routine</string>
+    <string name="wk_max">You have the most routines possible (%1$d). Delete one to add another.</string>
+    <string name="wk_pending">Waiting: a change to the weekly schedule, applied when the phone can be reached</string>
+    <string name="wk_more">and %1$d more</string>
+
+    <!-- one routine -->
+    <string name="wk_new_title">New routine</string>
+    <string name="wk_edit_title">Edit routine</string>
+    <string name="wk_name">Name</string>
+    <string name="wk_name_hint">For example: Homework</string>
+    <string name="wk_name_helper">Your child sees this name when something is locked.</string>
+    <string name="wk_days">Days</string>
+    <string name="wk_days_school">Sun to Thu</string>
+    <string name="wk_days_every">Every day</string>
+    <string name="wk_days_weekend">Fri and Sat</string>
+    <string name="wk_hours">Hours</string>
+    <string name="wk_from">From</string>
+    <string name="wk_to">Until</string>
+    <string name="wk_hour_down">One hour earlier</string>
+    <string name="wk_hour_up">One hour later</string>
+    <string name="wk_min_down">5 minutes earlier</string>
+    <string name="wk_min_up">5 minutes later</string>
+    <string name="wk_next_day">Ends the next day at %1$s.</string>
+    <string name="wk_all_day">All day, 24 hours.</string>
+    <string name="wk_length">Length: %1$s</string>
+    <string name="wk_len_hm">%1$d h %2$d min</string>
+    <string name="wk_what">What changes during this time</string>
+    <string name="wk_others_desc">Every app you did not choose separately below.</string>
+    <string name="wk_same_as_day">No change</string>
+    <string name="wk_calls">Calls</string>
+    <string name="wk_calls_desc">Calls to parents and emergency numbers always work.</string>
+    <string name="wk_calls_anyone">Anyone</string>
+    <string name="wk_calls_parents">Parents</string>
+    <string name="wk_apps">Apps one by one</string>
+    <string name="wk_apps_desc">An app you choose here is open or locked during this time, whatever the rest is.</string>
+    <string name="wk_app_follow">Like the rest</string>
+    <string name="wk_apps_none_named">No app chosen separately.</string>
+    <string name="wk_overlap">Overlaps with: %1$s. While they overlap, anything locked in either one is locked.</string>
+    <string name="wk_ok">OK</string>
+    <string name="wk_delete">Delete routine</string>
+    <string name="wk_delete_confirm">Delete \"%1$s\"? It is deleted once you tap Save.</string>
+    <string name="wk_after_ok">The change goes to your child\'s phone when you tap Save.</string>
+
+    <!-- problems -->
+    <string name="wk_err_NAME_EMPTY">Give it a name.</string>
+    <string name="wk_err_NAME_TOO_LONG">The name is too long.</string>
+    <string name="wk_err_NAME_INVALID">The name has a character that cannot be used.</string>
+    <string name="wk_err_NO_DAYS">Choose at least one day.</string>
+    <string name="wk_err_NOTHING_CHANGES">Choose what changes during this time.</string>
+    <string name="wk_err_TOO_MANY">No more routines can be added.</string>
+    <string name="wk_err_TOO_MANY_APPS">Too many apps in one routine.</string>
+    <string name="wk_err_INVALID">Something in this routine is not right. Check it and try again.</string>
+
+    <!-- one-line summary -->
+    <string name="wk_sum_others_locked">Everything else locked</string>
+    <string name="wk_sum_others_open">Everything else open</string>
+    <string name="wk_sum_calls_parents">Calls to parents only</string>
+    <string name="wk_sum_calls_anyone">Calls to anyone</string>
+    <string name="wk_sum_open_one">1 app open</string>
+    <string name="wk_sum_open">%1$d apps open</string>
+    <string name="wk_sum_locked_one">1 app locked</string>
+    <string name="wk_sum_locked">%1$d apps locked</string>
+    <string name="wk_range">%1$s–%2$s</string>
+
+    <!-- days, ISO numbers (1 = Monday) -->
+    <string name="wk_day_1">Mon</string>
+    <string name="wk_day_2">Tue</string>
+    <string name="wk_day_3">Wed</string>
+    <string name="wk_day_4">Thu</string>
+    <string name="wk_day_5">Fri</string>
+    <string name="wk_day_6">Sat</string>
+    <string name="wk_day_7">Sun</string>
+    <string name="wk_day_long_1">Monday</string>
+    <string name="wk_day_long_2">Tuesday</string>
+    <string name="wk_day_long_3">Wednesday</string>
+    <string name="wk_day_long_4">Thursday</string>
+    <string name="wk_day_long_5">Friday</string>
+    <string name="wk_day_long_6">Saturday</string>
+    <string name="wk_day_long_7">Sunday</string>
+</resources>

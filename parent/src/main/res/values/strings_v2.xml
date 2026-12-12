@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Parent v2 (PARENT-V2-DESIGN), slice 1: the shell, Home, Rules and Settings roots. Hebrew default;
+     the same keys in values-en/strings_v2.xml. Used only by the -Pnext variant (ui2/) and its label. -->
+<resources>
+    <string name="v2_app_name">בקרת הורים · חדש</string>
+
+    <string name="v2_tab_home">בית</string>
+    <string name="v2_tab_rules">כללים</string>
+    <string name="v2_tab_settings">הגדרות</string>
+
+    <!-- Home (§5.1) -->
+    <string name="v2_connect_child">חיבור טלפון של ילד</string>
+    <string name="v2_connect_again">חיבור מחדש</string>
+    <string name="v2_for_child">אצל %1$s</string>
+    <string name="v2_custom_day">יום מותאם</string>
+    <string name="v2_custom_day_desc">כל אפליקציה לפי מה שקבעתם.</string>
+    <string name="v2_afterwards">אחר כך: %1$s</string>
+    <string name="v2_mode_label">מצב</string>
+    <string name="v2_just_for_now">רק לעכשיו</string>
+    <string name="v2_limited_needs_number">כדי לעבור למצב מוגבל צריך קודם מספר של הורה.</string>
+    <string name="v2_reading">קוראים את המצב מהטלפון של הילד…</string>
+    <string name="v2_offline">אין אינטרנט בטלפון הזה. שינויים ימתינו עד שיחזור.</string>
+    <string name="v2_kid_app_old">אפליקציית הילד ישנה. חלק מהאפשרויות לא זמינות.</string>
+    <string name="v2_no_answer">הטלפון של הילד לא ענה כרגע. מוצג המצב האחרון שהתקבל.</string>
+
+    <!-- Rules (§5.2) -->
+    <string name="v2_rules_title">כללים</string>
+    <string name="v2_rules_empty">הכללים יופיעו כאן אחרי שתחברו טלפון של ילד.</string>
+    <plurals name="v2_routines">
+        <item quantity="one">שגרה אחת</item>
+        <item quantity="two">שתי שגרות</item>
+        <item quantity="many">%d שגרות</item>
+        <item quantity="other">%d שגרות</item>
+    </plurals>
+
+    <!-- Settings (§5.3, §5.4) -->
+    <string name="v2_children">ילדים</string>
+    <string name="v2_this_phone">הטלפון הזה</string>
+    <string name="v2_notifications">התראות</string>
+    <string name="v2_shortcuts">קיצורי דרך</string>
+    <string name="v2_what_child_sees">מה הילד רואה</string>
+    <string name="v2_home_screen">מסך הבית</string>
+    <string name="v2_look">המראה</string>
+    <string name="v2_child_chooses"> · הילד בוחר</string>
+    <string name="v2_app_switcher">מעבר בין אפליקציות</string>
+    <string name="v2_block_screen">מסך החסימה</string>
+    <string name="v2_heads_up">התראה לפני שהזמן נגמר</string>
+    <string name="v2_on">מופעל</string>
+    <string name="v2_off">כבוי</string>
+    <string name="v2_people">אנשים</string>
+    <string name="v2_parents_numbers">מספרי ההורים</string>
+    <plurals name="v2_numbers">
+        <item quantity="one">מספר אחד</item>
+        <item quantity="two">שני מספרים</item>
+        <item quantity="many">%d מספרים</item>
+        <item quantity="other">%d מספרים</item>
+    </plurals>
+    <string name="v2_another_parent">הורה נוסף</string>
+    <string name="v2_health">תקינות והרשאות</string>
+    <string name="v2_health_ok">הכול תקין</string>
+    <string name="v2_health_one">חסר אישור אחד</string>
+    <string name="v2_health_many">חסרים %1$d אישורים</string>
+    <string name="v2_override_code">קוד עקיפה</string>
+    <string name="v2_rename">שינוי שם</string>
+    <string name="v2_remove">הסרה מהטלפון הזה</string>
+    <!-- Band B (§4.8): the setup card on Home, its row on the child's page, and the "normal day" sheet -->
+    <string name="guide_title">השלמת ההגדרה</string>
+    <string name="guide_hide">הסתר</string>
+    <string name="guide_progress">%1$d מתוך 5</string>
+    <string name="guide_ready">הטלפון של הילד מוכן</string>
+    <string name="guide_health_missing">חסרים אישורים בטלפון של הילד</string>
+    <string name="guide_health_missing_desc">בלי זה חלק מהנעילות לא יעבדו.</string>
+    <string name="guide_try">ניסיון ראשון: לנעול ולסיים</string>
+    <string name="guide_try_desc">געו ב״לנעול הכול״, הסתכלו על הטלפון של הילד, ואז ״לסיים״.</string>
+    <string name="guide_try_old">ניסיון ראשון: בחרו מצב והסתכלו על הטלפון של הילד.</string>
+    <string name="guide_numbers">מספרי ההורים</string>
+    <string name="guide_numbers_desc">הילד תמיד יוכל להתקשר אליהם.</string>
+    <string name="guide_day">היום הרגיל</string>
+    <string name="guide_day_desc">מה פתוח כשלא קורה שום דבר מיוחד.</string>
+    <string name="guide_pin">קוד עקיפה</string>
+    <string name="guide_pin_desc">לשעה שהטלפון הזה לא איתכם.</string>
+    <string name="guide_done">ההגדרה הושלמה. מכאן הכול בזמן שלכם.</string>
+    <string name="guide_row">השלמת ההגדרה · %1$d מתוך 5</string>
+    <string name="day_title">מה פתוח ביום רגיל?</string>
+    <string name="day_partial_next">תבחרו אילו אפליקציות בצעד הבא.</string>
+    <string name="day_leave">להשאיר כמו שזה</string>
+    <string name="day_app_by_app">אפליקציה אחר אפליקציה</string>
+    <string name="v2_now_open_short">לפתוח אפליקציה</string>
+
+    <!-- Rules root (§5.2, slice 4) -->
+    <plurals name="v2_rules_timed">
+        <item quantity="one">אחת עם זמן יומי</item>
+        <item quantity="two">%d עם זמן יומי</item>
+        <item quantity="many">%d עם זמן יומי</item>
+        <item quantity="other">%d עם זמן יומי</item>
+    </plurals>
+    <plurals name="v2_rules_timed_apps">
+        <item quantity="one">אפליקציה אחת עם זמן יומי</item>
+        <item quantity="two">%d אפליקציות עם זמן יומי</item>
+        <item quantity="many">%d אפליקציות עם זמן יומי</item>
+        <item quantity="other">%d אפליקציות עם זמן יומי</item>
+    </plurals>
+    <string name="v2_rules_legend_solid">פס מלא: נעילה</string>
+    <string name="v2_rules_legend_outlined">פס חלול: פתיחה</string>
+    <string name="v2_rules_strip_desc">השבוע בתמונה אחת: השגרות לפי יום ושעה</string>
+</resources>

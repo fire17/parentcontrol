@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The child's requests ("ask permission", בקש רשות) in the parent app: RequestsUi.kt, RequestCheck.kt. -->
+<resources>
+    <string name="rq_title">בקשות רשות</string>
+    <string name="rq_switch_title">הילד יכול לבקש רשות</string>
+    <string name="rq_switch_desc">במסך הנעילה יופיע כפתור \"בקש רשות\" ל-15, 30 או 60 דקות. הבקשה מגיעה אליכם כשהאפליקציה נפתחת או מתרעננת.</string>
+    <string name="rq_none">אין בקשות רשות שמחכות.</string>
+    <string name="rq_wants">מבקש %1$s</string>
+    <string name="rq_sent_at">נשלח ב-%1$s</string>
+    <string name="rq_approve_for">לאשר ל:</string>
+    <string name="rq_approve">לאשר ל-%1$s</string>
+    <string name="rq_deny">לא עכשיו</string>
+    <string name="rq_answering">התשובה בדרך לטלפון</string>
+    <string name="rq_once_name">אושר: %1$s</string>
+    <string name="rq_pull_note">בקשות רשות מתעדכנות כשהאפליקציה נפתחת ובלחיצה על רענון. בקשה שלא נענתה תוך שעה נמחקת.</string>
+    <string name="rq_badge_one">מבקש רשות</string>
+    <string name="rq_badge">%1$d בקשות רשות</string>
+    <string name="rq_check_title">לבדוק בקשות רשות ברקע</string>
+    <string name="rq_check_desc">בערך פעם ברבע שעה, כשאנדרואיד מאפשר. לא מיידי. אחרי הפעלה מחדש של הטלפון מתחיל שוב כשפותחים את האפליקציה.</string>
+    <string name="rq_notif_channel">בקשות רשות של הילדים</string>
+    <string name="rq_notif_title">%1$s מבקש רשות</string>
+    <string name="rq_notif_text">פתחו את האפליקציה כדי לענות.</string>
+    <string name="rq_notif_public">בקשת רשות חדשה</string>
+</resources>

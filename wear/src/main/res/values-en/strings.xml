@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_app_name">Parental controls</string>
+    <string name="w_tile_name">One tap</string>
+    <string name="w_full">Full</string>
+    <string name="w_partial">Partial</string>
+    <string name="w_limited">Limited</string>
+    <string name="w_lock_all">Lock everything</string>
+    <string name="w_end_lock">End the lock</string>
+    <string name="w_now">Now: %1$s</string>
+    <string name="w_now_locked">All locked</string>
+    <string name="w_now_custom">Custom</string>
+    <string name="w_now_unknown">Not known</string>
+    <string name="w_loading">Loading…</string>
+    <string name="w_sending">Sending…</string>
+    <string name="w_out_sent">Sent</string>
+    <string name="w_out_waiting">Waiting for the child\'s phone</string>
+    <string name="w_out_failed">Not sent</string>
+    <string name="w_out_needs_app">Open the app on the phone</string>
+    <string name="w_out_off">One tap is off. Turn it on in the phone\'s settings</string>
+    <string name="w_out_kid_old">The child\'s app needs a newer version</string>
+    <string name="w_out_unreachable">Phone not reachable. Not sent</string>
+</resources>

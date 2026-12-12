@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher home (2026-12-02). Hebrew is the default; values-en has the same keys. -->
+<resources>
+    <string name="launcher_menu_title">מסך הבית</string>
+    <string name="launcher_menu_hint">פתיחת התפריט</string>
+    <string name="launcher_edit">לסדר את המסך</string>
+    <string name="launcher_add_widget">הוספת ווידג׳ט</string>
+    <string name="launcher_add_page">דף חדש</string>
+    <string name="launcher_done">סיימתי</string>
+    <string name="launcher_for_parents">להורים</string>
+    <string name="launcher_widgets_title">הוספת ווידג׳ט</string>
+    <string name="launcher_widgets_none">כל הווידג׳טים כבר על המסך</string>
+    <string name="launcher_w_mode">מצב</string>
+    <string name="launcher_w_clock">שעון</string>
+    <string name="launcher_w_call">להתקשר ל%1$s</string>
+    <string name="launcher_remove">להסיר: %1$s</string>
+    <string name="launcher_page">דף %1$d מתוך %2$d</string>
+</resources>

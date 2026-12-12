@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home screen choice on the child's page (HomeChoiceUi.kt). English; same keys as values/. -->
+<resources>
+    <string name="home_choice_title">Home screen on the child\'s phone</string>
+    <string name="home_choice_ours">Ours</string>
+    <string name="home_choice_phone">The phone\'s own, lock only</string>
+    <string name="home_choice_ours_desc">The child sees only what is allowed.</string>
+    <string name="home_choice_phone_desc">The phone\'s own home screen stays, and an app that is not allowed is locked when it is opened.</string>
+    <string name="home_choice_back_note">Going back to our home screen needs one tap on the child\'s phone.</string>
+    <string name="home_choice_waiting">Waiting: applied when the phone is reachable</string>
+    <string name="home_choice_update_kid">To choose the home screen from here, update the app on the child\'s phone.</string>
+</resources>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Right now", start later. Same keys as values/strings_later.xml. -->
+<resources>
+    <string name="rl_start_later">Start later</string>
+    <string name="rl_starts">Starts</string>
+    <string name="rl_now">Now</string>
+    <string name="rl_today">Today</string>
+    <string name="rl_tomorrow">Tomorrow</string>
+    <string name="rl_start_time">Start time</string>
+    <string name="rl_ends">Ends</string>
+    <string name="rl_until_pick">Until a time…</string>
+    <string name="rl_end_time">Until</string>
+    <string name="rl_schedule">Schedule</string>
+    <string name="rl_back">Back</string>
+    <string name="rl_name_later">Locked</string>
+    <string name="rl_list_title">Active and scheduled</string>
+
+    <string name="rl_day_today">today</string>
+    <string name="rl_day_tomorrow">tomorrow</string>
+    <string name="rl_day_date">on %1$s</string>
+    <string name="rl_day_at">%1$s at %2$s</string>
+    <string name="rl_row_starts">Starts %1$s</string>
+
+    <string name="rl_err_START_PAST">That time has already passed today. Pick a later time, or tomorrow.</string>
+    <string name="rl_err_END_NOT_AFTER_START">The end has to be after the start.</string>
+    <string name="rl_err_TOO_LONG">One change can last up to 12 hours.</string>
+    <string name="rl_err_TOO_MANY">There are already 64 one-time changes. End or cancel one first.</string>
+    <string name="rl_err_NO_APP">Pick an app first.</string>
+</resources>

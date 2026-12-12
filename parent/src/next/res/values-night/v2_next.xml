@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- -Pnext only, dark: bone on deep ink (Design.kt DarkColors.bg). -->
+<resources>
+    <color name="v2_window_bg">#0C0E13</color>
+    <style name="V2Window" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/v2_window_bg</item>
+        <item name="android:colorBackground">@color/v2_window_bg</item>
+    </style>
+</resources>

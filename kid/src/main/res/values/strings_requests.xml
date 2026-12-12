@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Ask permission" (בקש רשות) on the block card (AskUi.kt). Shown ONLY when a parent turned asking on. Never names the app. -->
+<resources>
+    <string name="ask_button">בקש רשות</string>
+    <string name="ask_choose">לכמה זמן?</string>
+    <string name="ask_minutes">%1$d דקות</string>
+    <string name="ask_preview">ההורה יראה את האפליקציה, כמה זמן ביקשת ומתי.</string>
+    <string name="ask_sent">ביקשת. מחכים לתשובה.</string>
+    <string name="ask_no_answer">עוד אין תשובה. אפשר להתקשר.</string>
+    <string name="ask_later">אפשר לבקש שוב ב-%1$s</string>
+    <string name="ask_full">כבר יש %1$d בקשות שמחכות לתשובה.</string>
+    <string name="ask_failed">לא הצלחנו לשמור את הבקשה. אפשר לנסות שוב או להתקשר.</string>
+</resources>

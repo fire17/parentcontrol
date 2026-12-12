@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rules v2: apps and time, right now. Hebrew default; same keys in values-en/strings_rules.xml. -->
+<resources>
+    <string name="result_EXPIRED">השינוי לא הגיע לטלפון בזמן, ולכן לא הופעל.</string>
+    <string name="result_GONE">כבר טופל או כבר הסתיים.</string>
+    <string name="rn_update_kid">כדי להשתמש בטיימרים, עדכנו את האפליקציה בטלפון של הילד.</string>
+
+    <!-- child screen -->
+    <string name="rn_action_apps_time">אפליקציות וזמן</string>
+    <string name="rn_normal_day">היום הרגיל</string>
+    <string name="rn_normal_day_body">לחיצה אחת קובעת את היום הרגיל. טיימרים שקבעתם נשמרים.</string>
+    <string name="rn_custom_day">יום מותאם: כל אפליקציה לפי מה שקבעתם ב״אפליקציות וזמן״.</string>
+    <string name="rn_time_not_trusted">השעון בטלפון של הילד לא מאומת כרגע (למשל אחרי הפעלה מחדש). חוקים לפי שעה נשמרים בצד הזהיר.</string>
+
+    <!-- right now -->
+    <string name="rn_now_title">עכשיו</string>
+    <string name="rn_now_lock">לנעול הכול</string>
+    <string name="rn_now_lock_desc">כל האפליקציות נעולות. שיחות להורים ולחירום תמיד עובדות.</string>
+    <string name="rn_now_calls">רק שיחות</string>
+    <string name="rn_now_calls_desc">הכול נעול, ושיחות רק להורים ולחירום.</string>
+    <string name="rn_now_open">לפתוח אפליקציה אחת</string>
+    <string name="rn_now_open_desc">פתוחה לזמן שתבחרו. הזמן הזה לא נספר בטיימר שלה.</string>
+    <string name="rn_for_min">%1$d דק׳</string>
+    <string name="rn_until_i_end">עד שאסיים</string>
+    <string name="rn_until_time">עד %1$s</string>
+    <string name="rn_pick_app">בחרו אפליקציה</string>
+    <string name="rn_active_title">פעיל עכשיו</string>
+    <string name="rn_active_none">אין שינוי פעיל. הטלפון פועל לפי היום הרגיל.</string>
+    <string name="rn_active_until">עד %1$s</string>
+    <string name="rn_active_no_end">עד שתסיימו</string>
+    <string name="rn_end">לסיים</string>
+    <string name="rn_waiting_act">ממתין לטלפון: %1$s</string>
+    <string name="rn_cancel_act">לבטל</string>
+    <string name="rn_name_lock">נעול עכשיו</string>
+    <string name="rn_name_calls">רק שיחות</string>
+    <string name="rn_name_open">פתוח: %1$s</string>
+
+    <!-- notices -->
+    <string name="rn_notice_CONFLICT">הורה אחר שינה את היום הרגיל לפניכם. מוצג מה שבתוקף עכשיו; השינוי שלכם לא הוחל.</string>
+    <string name="rn_notice_KID_COULD_NOT_SAVE">הטלפון של הילד ענה אבל לא הצליח לשמור. ננסה שוב.</string>
+    <string name="rn_notice_REJECTED">הטלפון של הילד דחה את השינוי.</string>
+    <string name="rn_notice_EXPIRED">השינוי לא הגיע לטלפון בזמן, ולכן לא הופעל.</string>
+    <string name="rn_notice_GONE">כבר טופל או כבר הסתיים.</string>
+    <string name="rn_reapply">להחיל את השינוי שלי מעל מה שבתוקף</string>
+    <string name="rn_send_again">לשלוח שוב, מעכשיו</string>
+    <string name="rn_pending_rules">ממתין: שינוי ביום הרגיל, יוחל כשהטלפון יהיה זמין</string>
+
+    <!-- apps and time -->
+    <string name="rn_apps_title">אפליקציות וזמן</string>
+    <string name="rn_apps_body">פתוח או נעול לכל אפליקציה, ואם תרצו, זמן יומי. הזמן נספר בטלפון של הילד בלבד ולא נשלח אליכם.</string>
+    <string name="rn_others">כל שאר האפליקציות</string>
+    <string name="rn_others_desc">כולל אפליקציות שיותקנו בהמשך.</string>
+    <string name="rn_open">פתוח</string>
+    <string name="rn_locked">נעול</string>
+    <string name="rn_follows_others">כמו כל השאר</string>
+    <string name="rn_limit_line">%1$s ביום · מתאפס ב־%2$s</string>
+    <string name="rn_limit_line_manual">%1$s ביום · מתאפס רק ידנית</string>
+    <string name="rn_minutes">%1$d דק׳</string>
+    <string name="rn_hours">%1$d שעות</string>
+    <string name="rn_hour_one">שעה</string>
+    <string name="rn_hour_half">שעה וחצי</string>
+    <string name="rn_counted_on_child">נספר בטלפון של הילד</string>
+    <string name="rn_daily_limit">זמן יומי</string>
+    <string name="rn_no_limit">בלי הגבלה</string>
+    <string name="rn_reset_title">מתי הזמן מתחיל מחדש</string>
+    <string name="rn_reset_at">כל יום ב־%1$s</string>
+    <string name="rn_reset_manual">ידנית</string>
+    <string name="rn_reset_now">לאפס את הזמן עכשיו</string>
+    <string name="rn_reset_now_desc">הזמן של היום מתחיל מחדש בטלפון של הילד.</string>
+    <string name="rn_reset_needs_save">אפשר לאפס אחרי שהטיימר נשמר.</string>
+    <string name="rn_done">סיום</string>
+    <string name="rn_unsaved">%1$d שינויים לא שמורים</string>
+    <string name="rn_unsaved_one">שינוי אחד לא שמור</string>
+    <string name="rn_unsaved_mark">לא נשמר</string>
+    <string name="rn_save">שמור</string>
+    <string name="rn_discard">לבטל שינויים</string>
+    <string name="rn_saved">נשמר בטלפון של הילד.</string>
+</resources>

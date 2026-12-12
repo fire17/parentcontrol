@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- -Pnext only (parent v2): merged over src/main/AndroidManifest.xml. Icon and window theme (the label and the
+     quick-change task affinity come from the main manifest's placeholders, PARENT-V2-DESIGN §9.4).
+     Genie link (genie/SAFETY.md): the three permissions below and the service + boot receiver exist ONLY in -Pnext;
+     the ordinary build keeps exactly permissions-baseline.txt. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Genie link: listen while the app is closed, only as a visible foreground service (notification + Stop),
+         only while the parent's Genie switch is on. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Genie link: after a restart, start again ONLY if the parent had the switch on. Nothing else runs at boot. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <application
+        android:icon="@mipmap/ic_launcher_v2"
+        android:roundIcon="@mipmap/ic_launcher_v2"
+        android:theme="@style/V2Window"
+        tools:replace="android:theme">
+        <!-- The install page's share (PARENT-V2-DESIGN §4.6): not exported, read grants per share only, and its
+             paths file exposes only cache/share/. FileProvider is androidx.core's; no permission is added. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/v2_share_paths" />
+        </provider>
+
+        <!-- One-tap from the watch (wear/WearLink.kt). Exported ONLY so Google Play services can deliver the
+             watch's request; the filter is limited to the one path /pc/onetap, and the Data Layer delivers only
+             from an app with this same id and signing key. The switch (default OFF) is checked before anything. -->
+        <service
+            android:name=".wear.OneTapWearService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.REQUEST_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:path="/pc/onetap" />
+            </intent-filter>
+        </service>
+        <!-- One-tap widget buttons (android/OneTapWidget.kt). Not exported: only this app's own immutable
+             PendingIntents reach it. Applies only while the one-tap switch is on. -->
+        <receiver
+            android:name=".android.OneTapReceiver"
+            android:exported="false" />
+        <!-- Genie link (genie/PROTOCOL.md). Not exported: only this app starts it. -->
+        <service
+            android:name=".genie.GenieLinkService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Peer-to-peer link that lets the parent's own paired assistant switch the parental-control mode on the parent's command; user-visible notification with Stop; off by default." />
+        </service>
+        <!-- Not exported: only the system's BOOT_COMPLETED reaches it. Starts the link only if the switch was on. -->
+        <receiver
+            android:name=".genie.GenieBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

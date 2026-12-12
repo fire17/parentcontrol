@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rules v2: apps and time, right now. Same keys as values/strings_rules.xml. -->
+<resources>
+    <string name="result_EXPIRED">The change did not reach the phone in time, so it was not applied.</string>
+    <string name="result_GONE">Already handled or already ended.</string>
+    <string name="rn_update_kid">To use timers, update the app on the child\'s phone.</string>
+
+    <!-- child screen -->
+    <string name="rn_action_apps_time">Apps and time</string>
+    <string name="rn_normal_day">The normal day</string>
+    <string name="rn_normal_day_body">One tap sets the normal day. Timers you set are kept.</string>
+    <string name="rn_custom_day">Custom day: each app as you set it in \"Apps and time\".</string>
+    <string name="rn_time_not_trusted">The clock on the child\'s phone is not verified right now (for example after a restart). Time-based rules stay on the careful side.</string>
+
+    <!-- right now -->
+    <string name="rn_now_title">Right now</string>
+    <string name="rn_now_lock">Lock everything</string>
+    <string name="rn_now_lock_desc">All apps locked. Calls to parents and emergency always work.</string>
+    <string name="rn_now_calls">Calls only</string>
+    <string name="rn_now_calls_desc">Everything locked, and calls only to parents and emergency.</string>
+    <string name="rn_now_open">Open one app</string>
+    <string name="rn_now_open_desc">Open for the time you pick. That time is not counted on its timer.</string>
+    <string name="rn_for_min">%1$d min</string>
+    <string name="rn_until_i_end">Until I end it</string>
+    <string name="rn_until_time">Until %1$s</string>
+    <string name="rn_pick_app">Pick an app</string>
+    <string name="rn_active_title">Active now</string>
+    <string name="rn_active_none">Nothing active. The phone follows the normal day.</string>
+    <string name="rn_active_until">Until %1$s</string>
+    <string name="rn_active_no_end">Until you end it</string>
+    <string name="rn_end">End</string>
+    <string name="rn_waiting_act">Waiting for the phone: %1$s</string>
+    <string name="rn_cancel_act">Cancel</string>
+    <string name="rn_name_lock">Locked now</string>
+    <string name="rn_name_calls">Calls only</string>
+    <string name="rn_name_open">Open: %1$s</string>
+
+    <!-- notices -->
+    <string name="rn_notice_CONFLICT">Another parent changed the normal day first. What is in force now is shown; your change was not applied.</string>
+    <string name="rn_notice_KID_COULD_NOT_SAVE">The child\'s phone answered but could not save. Trying again.</string>
+    <string name="rn_notice_REJECTED">The child\'s phone refused the change.</string>
+    <string name="rn_notice_EXPIRED">The change did not reach the phone in time, so it was not applied.</string>
+    <string name="rn_notice_GONE">Already handled or already ended.</string>
+    <string name="rn_reapply">Apply my change on top of what is in force</string>
+    <string name="rn_send_again">Send again, from now</string>
+    <string name="rn_pending_rules">Waiting: a change to the normal day, applied when the phone is reachable</string>
+
+    <!-- apps and time -->
+    <string name="rn_apps_title">Apps and time</string>
+    <string name="rn_apps_body">Open or locked for each app and, if you like, a daily time. Time is counted on the child\'s phone only and is never sent to you.</string>
+    <string name="rn_others">Every other app</string>
+    <string name="rn_others_desc">Including apps installed later.</string>
+    <string name="rn_open">Open</string>
+    <string name="rn_locked">Locked</string>
+    <string name="rn_follows_others">Like every other app</string>
+    <string name="rn_limit_line">%1$s a day · starts over at %2$s</string>
+    <string name="rn_limit_line_manual">%1$s a day · starts over only by hand</string>
+    <string name="rn_minutes">%1$d min</string>
+    <string name="rn_hours">%1$d hours</string>
+    <string name="rn_hour_one">1 hour</string>
+    <string name="rn_hour_half">1½ hours</string>
+    <string name="rn_counted_on_child">Counted on the child\'s phone</string>
+    <string name="rn_daily_limit">Daily time</string>
+    <string name="rn_no_limit">No limit</string>
+    <string name="rn_reset_title">When the time starts over</string>
+    <string name="rn_reset_at">Every day at %1$s</string>
+    <string name="rn_reset_manual">By hand</string>
+    <string name="rn_reset_now">Reset the time now</string>
+    <string name="rn_reset_now_desc">Today\'s time starts over on the child\'s phone.</string>
+    <string name="rn_reset_needs_save">You can reset it once the timer is saved.</string>
+    <string name="rn_done">Done</string>
+    <string name="rn_unsaved">%1$d unsaved changes</string>
+    <string name="rn_unsaved_one">1 unsaved change</string>
+    <string name="rn_unsaved_mark">Not saved</string>
+    <string name="rn_save">Save</string>
+    <string name="rn_discard">Discard changes</string>
+    <string name="rn_saved">Saved on the child\'s phone.</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chk_notif_hide">Hide notifications of blocked apps (optional)</string>
+    <string name="chk_notif_hide_privacy">This access could read notifications. This app reads only which app posted each one, never the content, and keeps nothing. On Android 13 and later, an app installed outside a store may show the switch greyed out: open the app\'s info page, choose \"Allow restricted settings\" in the ⋮ menu, then come back and switch it on.</string>
+</resources>

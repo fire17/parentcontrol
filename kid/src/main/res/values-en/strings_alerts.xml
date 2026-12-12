@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alr_title">Emergency alerts</string>
+    <string name="alr_hidden">Now: hidden. The notice of a government emergency alert is closed in every mode (needs \"notification access\"), and in partial and limited mode its screen is covered too. This app cannot silence the sound of the alert.</string>
+    <string name="alr_shown">Now: shown. Government emergency alerts always appear, in every mode.</string>
+    <string name="alr_show">Show emergency alerts</string>
+    <string name="alr_hide">Hide emergency alerts</string>
+    <string name="alr_note">This app hides all kinds of alerts together; it cannot tell them apart. To choose which kinds appear, or to switch alerts off completely, sound included: in the settings of the phone itself (\"Wireless emergency alerts\"). The highest national alert level cannot be switched off on some phones.</string>
+    <string name="alr_open_settings">Open the phone\'s emergency alert settings</string>
+    <string name="alr_open_note">If the screen gets covered (partial or limited mode), first switch to full mode with the PIN, then try again. On a phone without that screen, general Settings opens instead.</string>
+</resources>

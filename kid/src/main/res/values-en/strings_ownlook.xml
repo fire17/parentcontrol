@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The child chooses his own look (StyleChooserUi.kt), only when the parent allows it. English; same keys as values/. -->
+<resources>
+    <string name="ownlook_entry">My look</string>
+    <string name="ownlook_title">How should your phone look?</string>
+    <string name="ownlook_default">Stars</string>
+    <string name="ownlook_light">Light</string>
+    <string name="ownlook_clay">Soft</string>
+    <string name="ownlook_plain">Plain</string>
+    <string name="ownlook_crisp">Crisp</string>
+</resources>

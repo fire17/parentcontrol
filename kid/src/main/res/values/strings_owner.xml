@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="own_title">בעלת המכשיר</string>
+    <string name="own_off">לא פעיל. המעמד הזה ניתן רק בפקודה ממחשב, על טלפון בלי חשבונות. האפליקציה לא יכולה להפעיל אותו בעצמה.</string>
+    <string name="own_on">פעיל. אפליקציות שלא אושרו מושהות: האייקון אפור ולחיצה לא פותחת אותן. האפליקציה משתמשת במעמד רק לזה.</string>
+    <string name="own_release">ויתור על מעמד בעלת המכשיר</string>
+    <string name="own_release_note">קודם כל האפליקציות חוזרות לפעול, ורק אז המעמד מוחזר. אחרי זה האפליקציה היא אפליקציה רגילה ואפשר להסיר אותה.</string>
+    <string name="own_done">המעמד הוחזר. האפליקציה היא אפליקציה רגילה.</string>
+    <string name="own_still_paused">חלק מהאפליקציות לא חזרו לפעול, ולכן המעמד נשאר. אפשר לנסות שוב.</string>
+    <string name="own_still_owner">אנדרואיד לא החזיר את המעמד. אפשר לנסות שוב.</string>
+</resources>

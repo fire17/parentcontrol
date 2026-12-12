@@ -1,0 +1,117 @@
+name: build
+
+# Build first, tests after. The installable files are uploaded as soon as the build job ends;
+# the tests run in a second job that starts only when the build has finished.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The certificate every released file must carry, so an update installs over the app already on a phone.
+  EXPECTED_CERT_SHA256: d276427b7690db2eb6a460a0cc7ee14ee80602ebfee8d1cf8c4933f2650542b5
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Signing key (from the repository's encrypted secret; never in the tree or the log)
+        env:
+          SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+        run: |
+          set -eu
+          if [ -z "${SIGNING_KEYSTORE_B64:-}" ]; then echo "no signing secret: refusing to build with a throwaway key"; exit 1; fi
+          mkdir -p "$HOME/.android"
+          printf '%s' "$SIGNING_KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
+          chmod 600 "$HOME/.android/debug.keystore"
+
+      - name: Versions
+        id: v
+        run: |
+          set -eu
+          ver() { grep -m1 -E '^\s*versionName = "' "$1" | sed -E 's/.*"([^"]+)".*/\1/'; }
+          echo "kid=$(ver kid/build.gradle.kts)" >> "$GITHUB_OUTPUT"
+          echo "parent=$(ver parent/build.gradle.kts)" >> "$GITHUB_OUTPUT"
+          echo "watch=$(ver wear/build.gradle.kts)" >> "$GITHUB_OUTPUT"
+
+      - name: Build the kid app (ordinary and device-owner builds)
+        run: ./gradlew --no-daemon --stacktrace :kid:assembleRelease :kid:assembleOwner
+
+      - name: Build the parent app and the watch app (the parent carries the ordinary kid build)
+        run: |
+          set -eu
+          mkdir -p ci-dist
+          cp out/kid/outputs/apk/release/kid-release.apk "ci-dist/parentcontrol-kid-${{ steps.v.outputs.kid }}.apk"
+          cp out/kid/outputs/apk/owner/kid-owner.apk "ci-dist/parentcontrol-kid-${{ steps.v.outputs.kid }}-owner.apk"
+          ./gradlew --no-daemon --stacktrace -Pnext \
+            "-PbundleKid=$PWD/ci-dist/parentcontrol-kid-${{ steps.v.outputs.kid }}.apk" \
+            :parent:assembleRelease :wear:assembleRelease
+          cp out/parent/outputs/apk/release/parent-release.apk "ci-dist/parentcontrol-parent-${{ steps.v.outputs.parent }}-next.apk"
+          # The watch file says so in its name: it is for the watch only and must not be opened on a phone.
+          cp out/wear/outputs/apk/release/wear-release.apk "ci-dist/WATCH-ONLY-parentcontrol-watch-${{ steps.v.outputs.watch }}.apk"
+
+      - name: Every file carries the expected certificate
+        run: |
+          set -eu
+          SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          for f in ci-dist/*.apk; do
+            got=$("$SIGNER" verify --print-certs "$f" | grep -m1 'SHA-256 digest' | sed -E 's/.*: //')
+            echo "$(basename "$f")  cert $got  sha256 $(sha256sum "$f" | cut -d' ' -f1)"
+            [ "$got" = "$EXPECTED_CERT_SHA256" ] || { echo "WRONG CERTIFICATE on $f"; exit 1; }
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: ci-dist/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apks
+          path: ci-dist
+
+      - name: Tests of all three modules (the old parent app's component list is checked here too)
+        run: ./gradlew --no-daemon --continue :core:test :kid:testDebugUnitTest :parent:testDebugUnitTest
+
+      - name: Parent tests as the new app (and its permission list)
+        run: |
+          set -eu
+          KID=$(ls ci-dist/parentcontrol-kid-*.apk | grep -v owner | head -1)
+          ./gradlew --no-daemon --continue -Pnext "-PbundleKid=$PWD/$KID" :parent:parentPermissionsCheck :parent:testDebugUnitTest
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: |
+            out/*/test-results/**/*.xml
+            out/*/reports/tests/**
+          retention-days: 14

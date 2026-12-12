@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="own_title">Device owner</string>
+    <string name="own_off">Off. This status is given only by a command from a computer, on a phone with no accounts. The app cannot turn it on by itself.</string>
+    <string name="own_on">On. Apps that are not allowed are paused: the icon is grey and a tap does not open them. The app uses the status only for this.</string>
+    <string name="own_release">Give up device-owner status</string>
+    <string name="own_release_note">First every app is un-paused, and only then the status is given back. After that this is an ordinary app and can be removed.</string>
+    <string name="own_done">The status was given back. This is an ordinary app now.</string>
+    <string name="own_still_paused">Some apps did not un-pause, so the status was kept. You can try again.</string>
+    <string name="own_still_owner">Android did not take the status back. You can try again.</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Ask permission" (בקש רשות) on the block card (AskUi.kt). Shown ONLY when a parent turned asking on. Never names the app. -->
+<resources>
+    <string name="ask_button">Ask permission</string>
+    <string name="ask_choose">For how long?</string>
+    <string name="ask_minutes">%1$d minutes</string>
+    <string name="ask_preview">Your parent will see the app, how long you asked for, and when.</string>
+    <string name="ask_sent">You asked. Waiting for an answer.</string>
+    <string name="ask_no_answer">No answer yet. You can call.</string>
+    <string name="ask_later">You can ask again at %1$s</string>
+    <string name="ask_full">%1$d requests are already waiting for an answer.</string>
+    <string name="ask_failed">Could not save the request. Try again, or call.</string>
+</resources>

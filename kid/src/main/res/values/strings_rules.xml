@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Block card: why, and until when. Never names the blocked app. -->
+    <string name="rules_block_not_now">לא זמין עכשיו</string>
+    <string name="rules_block_window_until">%1$s עד %2$s</string>
+    <string name="rules_block_window">%1$s</string>
+    <string name="rules_block_time_up_tomorrow">נגמר הזמן להיום, מתאפס ב-%1$s</string>
+    <string name="rules_block_time_up_today">נגמר הזמן, מתאפס ב-%1$s</string>
+    <string name="rules_block_time_up_parent">נגמר הזמן. הורה יכול לאפס אותו</string>
+    <!-- Timer warnings (only on this phone) -->
+    <string name="rules_warn_5">הזמן נגמר בעוד 5 דקות</string>
+    <string name="rules_warn_1">הזמן נגמר בעוד דקה</string>
+    <!-- The parent's two switches for the words above (settings, behind the parent PIN) -->
+    <string name="rules_show_title">מסך החסימה והזמן</string>
+    <string name="rules_show_reason_on">עכשיו: מסך החסימה אומר למה ועד מתי.</string>
+    <string name="rules_show_reason_off">עכשיו: מסך החסימה לא אומר למה.</string>
+    <string name="rules_show_reason_turn_off">לא להציג סיבה</string>
+    <string name="rules_show_reason_turn_on">להציג סיבה ועד מתי</string>
+    <string name="rules_show_warn_on">עכשיו: התראה שקטה 5 דקות ודקה לפני שהזמן נגמר.</string>
+    <string name="rules_show_warn_off">עכשיו: בלי התראה לפני שהזמן נגמר.</string>
+    <string name="rules_show_warn_turn_off">לבטל את ההתראה</string>
+    <string name="rules_show_warn_turn_on">להפעיל את ההתראה</string>
+</resources>

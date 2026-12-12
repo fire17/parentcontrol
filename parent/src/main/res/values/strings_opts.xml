@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The three switches on the child's phone, changed from here (KidOptsUi.kt). Hebrew default; same keys in values-en/. -->
+<resources>
+    <string name="opts_action">בטלפון של הילד</string>
+    <string name="opts_title">בטלפון של הילד</string>
+    <string name="opts_body">שלוש הגדרות של הטלפון של הילד. שינוי נשלח מיד, ואפשר לשנות אותן גם בטלפון של הילד עם הקוד.</string>
+    <string name="opts_switcher_title">לחסום את מסך המעבר בין אפליקציות</string>
+    <string name="opts_switcher_desc">מחמיר יותר: גם המסך שבו עוברים בין אפליקציות פתוחות נחסם, במצב חלקי ובמצב מוגבל. כשזה כבוי, המסך הזה פתוח וכל אפליקציה שלא אושרה עדיין נחסמת כשבוחרים בה.</string>
+    <string name="opts_reasons_title">להראות למה ועד מתי</string>
+    <string name="opts_reasons_desc">מסך החסימה אומר לילד למה האפליקציה סגורה ועד מתי. כשזה כבוי, כתוב רק שהיא לא זמינה.</string>
+    <string name="opts_warnings_title">התראה לפני שהזמן נגמר</string>
+    <string name="opts_warnings_desc">התראה שקטה לילד 5 דקות ודקה לפני שהזמן של אפליקציה עם טיימר נגמר.</string>
+    <string name="opts_update_kid">כדי לשנות את ההגדרות האלה מכאן, עדכנו את האפליקציה בטלפון של הילד.</string>
+    <string name="opts_not_known">עוד לא ידוע מה מוגדר בטלפון של הילד. נבדוק כשהוא יהיה זמין.</string>
+    <string name="opts_failed">השינוי לא נשמר. מוצג מה שהטלפון של הילד דיווח בפעם האחרונה.</string>
+    <string name="opts_saved">נשמר בטלפון של הילד.</string>
+    <string name="opts_sw_title">מסך המעבר בין אפליקציות</string>
+    <string name="opts_sw_regular">רגיל</string>
+    <string name="opts_sw_regular_desc">המסך של הטלפון עצמו. אפליקציה שלא אושרה עדיין נחסמת כשבוחרים בה.</string>
+    <string name="opts_sw_ours">שלנו</string>
+    <string name="opts_sw_ours_desc">במקומו נפתח מסך שלנו, רק עם אפליקציות שמותרות עכשיו, לפי השימוש האחרון.</string>
+    <string name="opts_sw_blocked">חסום</string>
+    <string name="opts_sw_blocked_desc">מחמיר יותר: גם המסך הזה נחסם, במצב חלקי ובמצב מוגבל.</string>
+    <string name="opts_sw_ours_update">כדי לבחור באפשרות הזו, עדכנו את האפליקציה בטלפון של הילד.</string>
+    <string name="opts_sw_update_parent">בטלפון של הילד נבחרה אפשרות שהאפליקציה הזו לא מכירה. כדי לראות ולשנות אותה, עדכנו את האפליקציה הזו.</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Device-owner support (owner's request, 2026-12-02 16:30). NO policies are requested on purpose:
+     without them Android itself refuses this app any wipe, forced lock or password reset. The only
+     device-owner ability the app uses is pausing apps the parent has not allowed. -->
+<device-admin>
+    <uses-policies />
+</device-admin>

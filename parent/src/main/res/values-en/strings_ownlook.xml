@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "The child may choose the look himself" in the look picker (StylePickerUi.kt). English; same keys as values/. -->
+<resources>
+    <string name="ownlook_switch">The child may choose the look himself</string>
+    <string name="ownlook_switch_desc">Only the look on his phone. What is allowed does not change.</string>
+    <string name="ownlook_on">What the child chooses wins on his phone. The look you pick here is what he gets if he never chose, or after you turn this off. You do not see his choice here.</string>
+    <string name="ownlook_closed">The child chooses the look himself.</string>
+    <string name="ownlook_update_kid">To let the child choose the look himself, update the app on the child\'s phone.</string>
+</resources>

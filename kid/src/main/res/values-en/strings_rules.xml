@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Block card: why, and until when. Never names the blocked app. -->
+    <string name="rules_block_not_now">Not available right now</string>
+    <string name="rules_block_window_until">%1$s until %2$s</string>
+    <string name="rules_block_window">%1$s</string>
+    <string name="rules_block_time_up_tomorrow">Time\'s up for today, resets at %1$s</string>
+    <string name="rules_block_time_up_today">Time\'s up, resets at %1$s</string>
+    <string name="rules_block_time_up_parent">Time\'s up. A parent can reset it</string>
+    <!-- Timer warnings (only on this phone) -->
+    <string name="rules_warn_5">5 minutes left</string>
+    <string name="rules_warn_1">1 minute left</string>
+    <!-- The parent's two switches for the words above (settings, behind the parent PIN) -->
+    <string name="rules_show_title">Block screen and time</string>
+    <string name="rules_show_reason_on">Now: the block screen says why and until when.</string>
+    <string name="rules_show_reason_off">Now: the block screen does not say why.</string>
+    <string name="rules_show_reason_turn_off">Do not show the reason</string>
+    <string name="rules_show_reason_turn_on">Show the reason and until when</string>
+    <string name="rules_show_warn_on">Now: a quiet heads-up 5 minutes and 1 minute before time runs out.</string>
+    <string name="rules_show_warn_off">Now: no heads-up before time runs out.</string>
+    <string name="rules_show_warn_turn_off">Turn the heads-up off</string>
+    <string name="rules_show_warn_turn_on">Turn the heads-up on</string>
+</resources>

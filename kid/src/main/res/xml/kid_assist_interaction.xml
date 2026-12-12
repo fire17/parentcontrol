@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Android needs to list this app under "digital assistant app" (shape proven by a sibling app).
+     supportsAssist is required to qualify; the app still never receives screen content: both show
+     contexts are disabled in code and the session is always shown with flags 0. -->
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:sessionService="com.fire17.parentcontrol.kid.KidAssistSessionService"
+    android:recognitionService="com.fire17.parentcontrol.kid.KidRecognitionService"
+    android:settingsActivity="com.fire17.parentcontrol.kid.HomeActivity"
+    android:supportsAssist="true"
+    android:supportsLaunchVoiceAssistFromKeyguard="false"
+    android:supportsLocalInteraction="false" />

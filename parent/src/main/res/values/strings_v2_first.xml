@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Parent v2, the first run (PARENT-V2-DESIGN §4). Hebrew is the default. Prefix v2_. -->
+<resources>
+    <!-- -Pnext: the second app's name on the launcher -->
+
+    <!-- 4.1 welcome -->
+    <string name="v2_first_title">בקרת הורים</string>
+    <string name="v2_first_line">אתם קובעים מה פתוח בטלפון של הילד, מתי, ולכמה זמן.</string>
+    <string name="v2_first_promise_modes">שלושה מצבים, בלחיצה אחת</string>
+    <string name="v2_first_promise_time">זמן יומי לכל אפליקציה, ושגרה שבועית</string>
+    <string name="v2_first_promise_privacy">רואים רק את ההגדרות, לא את מה שהילד עושה</string>
+    <string name="v2_first_start">מתחילים</string>
+    <string name="v2_first_nearby">כדאי שהטלפון של הילד יהיה לידכם.</string>
+
+    <!-- 4.2 sign-in (a mock) -->
+    <string name="v2_first_skip">דלג</string>
+    <string name="v2_first_signin_title">כניסה</string>
+    <string name="v2_first_signin_body">בגרסה הזו עוד אין חשבונות. הכול נשמר בטלפון הזה בלבד, מוצפן.</string>
+    <string name="v2_first_signin_account">כניסה עם חשבון</string>
+    <string name="v2_first_soon">בקרוב</string>
+    <string name="v2_first_signin_not_yet">עוד לא זמין. ממשיכים בלי חשבון.</string>
+    <string name="v2_first_no_account">המשך בלי חשבון</string>
+
+    <!-- 4.3 the name -->
+    <string name="v2_first_name_title">איך הילד קורא לך?</string>
+    <string name="v2_first_name_body">השם יופיע בטלפון של הילד.</string>
+    <string name="v2_first_chip_mum">אמא</string>
+    <string name="v2_first_chip_dad">אבא</string>
+    <string name="v2_first_name_where">השם נשמר מוצפן בטלפון הזה, ונשלח רק לטלפון של הילד כשמתחברים.</string>
+
+    <!-- 4.4 two confirmations -->
+    <string name="v2_first_perms_title">שני אישורים קצרים</string>
+    <string name="v2_first_perms_body">הם מופיעים מעצמם, אחד אחרי השני.</string>
+    <string name="v2_first_perm_notif">התראות</string>
+    <!-- Q3 not decided: the background check stays off, so the line does not promise request alerts. -->
+    <string name="v2_first_perm_notif_why">כדי שהאפליקציה תוכל להודיע לכם. מה להודיע בוחרים בהגדרות.</string>
+    <string name="v2_first_perm_lock">נעילת האפליקציה</string>
+    <string name="v2_first_perm_lock_why">כדי שרק אתם תוכלו לשנות. עם טביעת האצבע או הקוד של הטלפון.</string>
+    <string name="v2_first_lock_prompt_sub">כדי להפעיל את הנעילה</string>
+    <string name="v2_first_notif_allowed">אושר</string>
+    <string name="v2_first_notif_on">פעיל</string>
+    <string name="v2_first_notif_refused">לא אושר. אפשר להפעיל אחר כך בהגדרות.</string>
+    <string name="v2_first_lock_on">פעילה</string>
+    <string name="v2_first_lock_cancelled">לא אושר עכשיו. האפליקציה תבקש שוב לפני כל שינוי.</string>
+
+    <!-- 4.5 connect -->
+    <string name="v2_first_connect_title">חיבור הטלפון של הילד</string>
+    <string name="v2_first_connect_1">בטלפון של הילד: פתחו את אפליקציית הילד וגעו ב״הצגת קוד החיבור״. מופיע קוד QR.</string>
+    <string name="v2_first_connect_2">בטלפון הזה: פתחו את המצלמה, כוונו אל הקוד, וגעו בקישור שמופיע.</string>
+    <string name="v2_first_connect_3">תחזרו לכאן, במרחק לחיצה אחת מחיבור.</string>
+    <string name="v2_first_connect_older">לא רואים את הכפתור? לחיצה ארוכה על מקום ריק במסך, ״הגדרה״, ואז ״חיבור טלפון של הורה״.</string>
+    <string name="v2_first_camera">פתיחת המצלמה</string>
+    <string name="v2_first_camera_missing">פתחו את המצלמה של הטלפון.</string>
+    <string name="v2_first_paste_instead">אין קוד QR? הדבקת טקסט החיבור</string>
+    <string name="v2_first_text_label">טקסט החיבור</string>
+    <string name="v2_first_text_helper">מתחיל ב־pcontrol:1:</string>
+    <string name="v2_first_later">אחר כך</string>
+
+    <!-- 4.6 connected -->
+    <string name="v2_first_connected">מחובר</string>
+    <string name="v2_first_connected_body">%1$s ענה. עכשיו הוא במצב %2$s.</string>
+    <string name="v2_first_connected_no_state">הטלפון מחובר. המצב שלו יופיע בדף הבית.</string>
+    <string name="v2_first_phone_name">איך לקרוא לטלפון הזה?</string>
+    <string name="v2_first_phone_name_helper">רק בטלפון הזה.</string>
+    <string name="v2_first_health_missing">חסרים אישורים בטלפון של הילד. הפרטים בדף הבית.</string>
+    <string name="v2_first_go_home">לדף הבית</string>
+
+    <!-- 4.6 the "try it now" card on Home (the shell places it) -->
+    <string name="v2_tryit_v2">נסו עכשיו: געו ב״לנעול הכול״ והסתכלו על הטלפון של הילד. ״לסיים״ מחזיר הכול.</string>
+    <string name="v2_tryit_v1">נסו עכשיו: בחרו מצב והסתכלו על הטלפון של הילד.</string>
+    <string name="v2_tryit_dismiss">הבנתי</string>
+
+    <!-- 4.5 the question that opens step 5 -->
+    <string name="v2_ask_question">אפליקציית הילד כבר מותקנת בטלפון שלו?</string>
+    <string name="v2_ask_yes">כן, מותקנת</string>
+    <string name="v2_ask_not_yet">עוד לא</string>
+    <string name="v2_ask_other_parent">קיבלתי טקסט חיבור מהורה אחר</string>
+
+    <!-- 4.6 the install page (share only; the scan way is not built) -->
+    <string name="v2_install_title">התקנת אפליקציית הילד</string>
+    <string name="v2_install_title_update">עדכון אפליקציית הילד</string>
+    <string name="v2_install_body">האפליקציה של הילד נמצאת בתוך האפליקציה הזו. מעבירים אותה לטלפון של הילד ומתקינים שם.</string>
+    <string name="v2_install_body_none">קובץ אפליקציית הילד הגיע יחד עם האפליקציה הזו. העבירו אותו לטלפון של הילד והתקינו שם.</string>
+    <string name="v2_install_version">גרסה %1$s · %2$s</string>
+    <string name="v2_install_version_only">גרסה %1$s</string>
+    <string name="v2_install_size_mb">%1$s MB</string>
+    <string name="v2_install_send">להעביר את הקובץ</string>
+    <string name="v2_install_send_body">הכי פשוט: ״שיתוף בקרבת מקום״ (Quick Share), כששני הטלפונים קרובים. לא צריך אינטרנט.</string>
+    <string name="v2_install_share">שיתוף הקובץ</string>
+    <string name="v2_install_preparing">מכין את הקובץ…</string>
+    <string name="v2_install_sent">נשלח? עברו לשלב 2 בטלפון של הילד.</string>
+    <string name="v2_install_share_failed">לא הצלחנו לפתוח את השיתוף. נסו שוב.</string>
+    <string name="v2_install_on_child">להתקין בטלפון של הילד</string>
+    <string name="v2_install_line_1">פתחו את הקובץ שהתקבל.</string>
+    <string name="v2_install_line_2">אנדרואיד יבקש לאשר התקנה מהמקור הזה. אשרו, וחזרו אחורה.</string>
+    <string name="v2_install_line_3">Google Play Protect עשוי להזהיר, כי האפליקציה לא מחנות Play. אפשר לבחור להתקין בכל זאת.</string>
+    <string name="v2_install_line_4">פתחו את האפליקציה וגעו ב״הצגת קוד החיבור״. מופיע קוד QR.</string>
+    <string name="v2_install_done">מותקן, ממשיכים לחיבור</string>
+    <string name="v2_install_updated">עודכן, חזרה</string>
+    <string name="v2_try_again">נסו שוב</string>
+</resources>

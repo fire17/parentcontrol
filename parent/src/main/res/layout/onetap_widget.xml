@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget while one-tap is ON (OneTapWidget.kt): up to five buttons, each applies in one tap.
+     No child name, no current mode. Unused slots are GONE. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/onetap_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/quick_widget_bg"
+    android:orientation="horizontal"
+    android:padding="8dp">
+
+    <Button android:id="@+id/onetap_b1" android:layout_width="0dp" android:layout_height="match_parent"
+        android:layout_weight="1" android:minHeight="48dp" android:textColor="#FF14161B" android:maxLines="2" />
+    <Button android:id="@+id/onetap_b2" android:layout_width="0dp" android:layout_height="match_parent"
+        android:layout_weight="1" android:layout_marginStart="4dp" android:minHeight="48dp" android:textColor="#FF14161B" android:maxLines="2" />
+    <Button android:id="@+id/onetap_b3" android:layout_width="0dp" android:layout_height="match_parent"
+        android:layout_weight="1" android:layout_marginStart="4dp" android:minHeight="48dp" android:textColor="#FF14161B" android:maxLines="2" />
+    <Button android:id="@+id/onetap_b4" android:layout_width="0dp" android:layout_height="match_parent"
+        android:layout_weight="1" android:layout_marginStart="4dp" android:minHeight="48dp" android:textColor="#FF14161B" android:maxLines="2" />
+    <Button android:id="@+id/onetap_b5" android:layout_width="0dp" android:layout_height="match_parent"
+        android:layout_weight="1" android:layout_marginStart="4dp" android:minHeight="48dp" android:textColor="#FF14161B" android:maxLines="2" />
+</LinearLayout>

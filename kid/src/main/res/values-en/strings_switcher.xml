@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sw_title">Switching between apps</string>
+    <string name="sw_open">Now: the app switcher screen is open. An app that is not allowed is still blocked when it is picked.</string>
+    <string name="sw_blocked">Now: the app switcher screen is blocked in partial and limited mode.</string>
+    <string name="sw_block">Block the app switcher</string>
+    <string name="sw_allow">Open the app switcher</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- -Pnext only: the ONE folder the install page shares from (cacheDir/share/, the kid APK copy). Nothing else
+     of this app is reachable through the provider: not the vault, not the flags, not the rest of the cache. -->
+<paths>
+    <cache-path name="share" path="share/" />
+</paths>

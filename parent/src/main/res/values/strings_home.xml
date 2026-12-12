@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home screen choice on the child's page (HomeChoiceUi.kt). Hebrew default; same keys in values-en/. -->
+<resources>
+    <string name="home_choice_title">מסך הבית בטלפון של הילד</string>
+    <string name="home_choice_ours">שלנו</string>
+    <string name="home_choice_phone">של הטלפון, נעילה בלבד</string>
+    <string name="home_choice_ours_desc">הילד רואה רק את מה שמותר.</string>
+    <string name="home_choice_phone_desc">מסך הבית של הטלפון נשאר, ואפליקציה שאסורה ננעלת כשפותחים אותה.</string>
+    <string name="home_choice_back_note">כדי לחזור למסך הבית שלנו צריך לגעת פעם אחת בטלפון של הילד.</string>
+    <string name="home_choice_waiting">ממתין: יוחל כשהטלפון יהיה זמין</string>
+    <string name="home_choice_update_kid">כדי לבחור את מסך הבית מכאן, עדכנו את האפליקציה בטלפון של הילד.</string>
+</resources>

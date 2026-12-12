@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Parent v2, the first run (PARENT-V2-DESIGN §4). English. Prefix v2_. -->
+<resources>
+
+    <string name="v2_first_title">Parental controls</string>
+    <string name="v2_first_line">You decide what is open on your child\'s phone, when, and for how long.</string>
+    <string name="v2_first_promise_modes">Three modes, one tap</string>
+    <string name="v2_first_promise_time">Daily time per app, and a weekly routine</string>
+    <string name="v2_first_promise_privacy">You see the settings only, never what your child does</string>
+    <string name="v2_first_start">Let\'s start</string>
+    <string name="v2_first_nearby">Keep your child\'s phone nearby.</string>
+
+    <string name="v2_first_skip">Skip</string>
+    <string name="v2_first_signin_title">Sign in</string>
+    <string name="v2_first_signin_body">This version has no accounts yet. Everything is kept on this phone only, encrypted.</string>
+    <string name="v2_first_signin_account">Sign in with an account</string>
+    <string name="v2_first_soon">Soon</string>
+    <string name="v2_first_signin_not_yet">Not available yet. Continuing without an account.</string>
+    <string name="v2_first_no_account">Continue without an account</string>
+
+    <string name="v2_first_name_title">What does your child call you?</string>
+    <string name="v2_first_name_body">This name shows on your child\'s phone.</string>
+    <string name="v2_first_chip_mum">Mum</string>
+    <string name="v2_first_chip_dad">Dad</string>
+    <string name="v2_first_name_where">The name is kept encrypted on this phone and sent only to your child\'s phone when you connect.</string>
+
+    <string name="v2_first_perms_title">Two quick confirmations</string>
+    <string name="v2_first_perms_body">They appear by themselves, one after the other.</string>
+    <string name="v2_first_perm_notif">Notifications</string>
+    <string name="v2_first_perm_notif_why">So the app can notify you. You choose what in Settings.</string>
+    <string name="v2_first_perm_lock">App lock</string>
+    <string name="v2_first_perm_lock_why">So only you can make changes. With your phone\'s fingerprint or code.</string>
+    <string name="v2_first_lock_prompt_sub">To turn the lock on</string>
+    <string name="v2_first_notif_allowed">Allowed</string>
+    <string name="v2_first_notif_on">On</string>
+    <string name="v2_first_notif_refused">Not allowed. You can turn it on later in Settings.</string>
+    <string name="v2_first_lock_on">On</string>
+    <string name="v2_first_lock_cancelled">Not confirmed now. The app will ask again before any change.</string>
+
+    <string name="v2_first_connect_title">Connect your child\'s phone</string>
+    <string name="v2_first_connect_1">On your child\'s phone: open the kid app and tap \"Show the connection code\". A QR code appears.</string>
+    <string name="v2_first_connect_2">On this phone: open the camera, point it at the code, and tap the link that appears.</string>
+    <string name="v2_first_connect_3">You come back here, one tap from connected.</string>
+    <string name="v2_first_connect_older">No such button? Long-press an empty spot on the screen, \"Setup\", then \"Connect a parent\'s phone\".</string>
+    <string name="v2_first_camera">Open the camera</string>
+    <string name="v2_first_camera_missing">Open the phone\'s camera.</string>
+    <string name="v2_first_paste_instead">No QR code? Paste the connection text</string>
+    <string name="v2_first_text_label">Connection text</string>
+    <string name="v2_first_text_helper">Starts with pcontrol:1:</string>
+    <string name="v2_first_later">Later</string>
+
+    <string name="v2_first_connected">Connected</string>
+    <string name="v2_first_connected_body">%1$s answered. It is now in %2$s mode.</string>
+    <string name="v2_first_connected_no_state">The phone is connected. Its state will show on Home.</string>
+    <string name="v2_first_phone_name">What should this phone be called?</string>
+    <string name="v2_first_phone_name_helper">On this phone only.</string>
+    <string name="v2_first_health_missing">Some permissions are missing on the child\'s phone. Details are on Home.</string>
+    <string name="v2_first_go_home">Go to Home</string>
+
+    <string name="v2_tryit_v2">Try it now: tap \"Lock everything\" and look at your child\'s phone. \"End\" brings everything back.</string>
+    <string name="v2_tryit_v1">Try it now: choose a mode and look at your child\'s phone.</string>
+    <string name="v2_tryit_dismiss">Got it</string>
+
+    <string name="v2_ask_question">Is the kid app already installed on your child\'s phone?</string>
+    <string name="v2_ask_yes">Yes, it is</string>
+    <string name="v2_ask_not_yet">Not yet</string>
+    <string name="v2_ask_other_parent">I got a connection text from another parent</string>
+
+    <string name="v2_install_title">Install the kid app</string>
+    <string name="v2_install_title_update">Update the kid app</string>
+    <string name="v2_install_body">The kid app is inside this app. You send it to your child\'s phone and install it there.</string>
+    <string name="v2_install_body_none">The kid app\'s file came together with this app. Send it to your child\'s phone and install it there.</string>
+    <string name="v2_install_version">Version %1$s · %2$s</string>
+    <string name="v2_install_version_only">Version %1$s</string>
+    <string name="v2_install_size_mb">%1$s MB</string>
+    <string name="v2_install_send">Send the file</string>
+    <string name="v2_install_send_body">Simplest: Quick Share, with the two phones close together. No internet needed.</string>
+    <string name="v2_install_share">Share the file</string>
+    <string name="v2_install_preparing">Preparing the file…</string>
+    <string name="v2_install_sent">Sent? Go on to step 2 on the child\'s phone.</string>
+    <string name="v2_install_share_failed">Could not open sharing. Try again.</string>
+    <string name="v2_install_on_child">Install on the child\'s phone</string>
+    <string name="v2_install_line_1">Open the file that arrived.</string>
+    <string name="v2_install_line_2">Android will ask to allow installing from this source. Allow it, then go back.</string>
+    <string name="v2_install_line_3">Google Play Protect may warn, because the app is not from the Play Store. You can choose to install anyway.</string>
+    <string name="v2_install_line_4">Open the app and tap \"Show the connection code\". A QR code appears.</string>
+    <string name="v2_install_done">Installed, continue to connecting</string>
+    <string name="v2_install_updated">Updated, back</string>
+    <string name="v2_try_again">Try again</string>
+</resources>

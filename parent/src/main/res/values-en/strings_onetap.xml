@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ot_title">Watch and one tap</string>
+    <string name="ot_intro">Buttons on the watch and the widget that change the mode in one tap.</string>
+    <string name="ot_switch">One tap, without unlocking the phone</string>
+    <string name="ot_warning">When this is on, one tap on the watch or the widget changes the mode without unlocking the phone and without the app lock. Whoever holds your watch or your unlocked phone can change the mode.</string>
+    <string name="ot_buttons">Buttons on the watch and the widget</string>
+    <string name="ot_buttons_note">Choose one to five buttons. \"Partial\" and \"Limited\" need a list (apps or parents\' numbers): without it the button asks you to open the app.</string>
+    <string name="ot_child">Which child</string>
+    <string name="ot_child_none">No child chosen: the buttons change nothing until you choose.</string>
+    <string name="ot_watch">Watch</string>
+    <string name="ot_watch_when_on">Turn it on to check whether a watch is connected</string>
+    <string name="ot_watch_yes">A watch is connected to this phone.</string>
+    <string name="ot_watch_no">No watch is connected right now.</string>
+    <string name="ot_watch_unknown">Not known whether a watch is connected.</string>
+    <string name="ot_save_failed">Not saved. Try again.</string>
+    <string name="ot_end_lock">End the lock</string>
+    <string name="ot_out_sent">Sent</string>
+    <string name="ot_out_waiting">Waiting for the child\'s phone</string>
+    <string name="ot_out_failed">Not sent</string>
+    <string name="ot_out_needs_app">Open the app on the phone</string>
+    <string name="ot_out_kid_old">The child\'s app needs a newer version</string>
+    <string name="ot_out_off">One tap is off. Turn it on in the phone\'s settings</string>
+</resources>

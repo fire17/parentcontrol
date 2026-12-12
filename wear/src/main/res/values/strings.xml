@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hebrew is the default. No child name anywhere on the watch. -->
+<resources>
+    <string name="w_app_name">בקרת הורים</string>
+    <string name="w_tile_name">לחיצה אחת</string>
+    <string name="w_full">מלא</string>
+    <string name="w_partial">חלקי</string>
+    <string name="w_limited">מוגבל</string>
+    <string name="w_lock_all">לנעול הכול</string>
+    <string name="w_end_lock">לסיים נעילה</string>
+    <string name="w_now">עכשיו: %1$s</string>
+    <string name="w_now_locked">נעול הכול</string>
+    <string name="w_now_custom">מותאם</string>
+    <string name="w_now_unknown">לא ידוע</string>
+    <string name="w_loading">טוען…</string>
+    <string name="w_sending">שולח…</string>
+    <string name="w_out_sent">נשלח</string>
+    <string name="w_out_waiting">ממתין לטלפון של הילד</string>
+    <string name="w_out_failed">לא נשלח</string>
+    <string name="w_out_needs_app">צריך לפתוח את האפליקציה בטלפון</string>
+    <string name="w_out_off">לחיצה אחת כבויה. מדליקים בהגדרות בטלפון</string>
+    <string name="w_out_kid_old">דרושה גרסה חדשה של אפליקציית הילד</string>
+    <string name="w_out_unreachable">הטלפון לא זמין. לא נשלח</string>
+</resources>

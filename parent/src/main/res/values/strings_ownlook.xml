@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "The child may choose the look himself" in the look picker (StylePickerUi.kt). Hebrew default; same keys in values-en/. -->
+<resources>
+    <string name="ownlook_switch">הילד יכול לבחור את המראה בעצמו</string>
+    <string name="ownlook_switch_desc">רק המראה בטלפון שלו. מה שמותר לא משתנה.</string>
+    <string name="ownlook_on">מה שהילד בוחר קובע בטלפון שלו. המראה שבחרתם כאן הוא מה שיקבל אם לא בחר, או אחרי שתכבו את זה. את הבחירה שלו לא רואים כאן.</string>
+    <string name="ownlook_closed">הילד בוחר את המראה בעצמו.</string>
+    <string name="ownlook_update_kid">כדי לתת לילד לבחור את המראה בעצמו, עדכנו את האפליקציה בטלפון של הילד.</string>
+</resources>

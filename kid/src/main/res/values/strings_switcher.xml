@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sw_title">מעבר בין אפליקציות</string>
+    <string name="sw_open">עכשיו: מסך המעבר בין אפליקציות פתוח. אפליקציה שלא אושרה עדיין נחסמת כשבוחרים בה.</string>
+    <string name="sw_blocked">עכשיו: מסך המעבר בין אפליקציות חסום במצב חלקי ומוגבל.</string>
+    <string name="sw_block">לחסום את מסך המעבר</string>
+    <string name="sw_allow">לפתוח את מסך המעבר</string>
+</resources>

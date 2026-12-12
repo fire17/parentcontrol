@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The look picker on the child's page (StylePickerUi.kt). English; same keys as values/. -->
+<resources>
+    <string name="style_title">The look on the child\'s phone</string>
+    <string name="style_default">Current</string>
+    <string name="style_light">Light</string>
+    <string name="style_clay">Soft</string>
+    <string name="style_plain">Plain</string>
+    <string name="style_crisp">Crisp</string>
+    <string name="style_default_desc">Dark sky and see-through cards, as today.</string>
+    <string name="style_light_desc">A quiet white page, dark clear text.</string>
+    <string name="style_clay_desc">Warm, soft colours and round corners.</string>
+    <string name="style_plain_desc">Like an ordinary phone: dark, flat and simple.</string>
+    <string name="style_crisp_desc">True black, thin lines and one quiet colour.</string>
+    <string name="style_note">Only the look changes. What is allowed, the emergency button and every button stay where they are.</string>
+    <string name="style_waiting">Waiting: applied when the phone is reachable</string>
+    <string name="style_update_kid">To choose the look from here, update the app on the child\'s phone.</string>
+</resources>

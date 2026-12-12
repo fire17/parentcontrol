@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The child chooses his own look (StyleChooserUi.kt), only when the parent allows it. Hebrew default; same keys in values-en/. -->
+<resources>
+    <string name="ownlook_entry">המראה שלי</string>
+    <string name="ownlook_title">איך הטלפון ייראה?</string>
+    <string name="ownlook_default">כוכבים</string>
+    <string name="ownlook_light">בהיר</string>
+    <string name="ownlook_clay">רך</string>
+    <string name="ownlook_plain">פשוט</string>
+    <string name="ownlook_crisp">חד</string>
+</resources>

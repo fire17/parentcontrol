@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Parent v2 switch. false here; the -Pnext build overrides it with true (src/next/res). -->
+<resources>
+    <bool name="v2_next">false</bool>
+</resources>

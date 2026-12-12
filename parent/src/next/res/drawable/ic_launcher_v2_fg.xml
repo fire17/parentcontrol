@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- -Pnext launcher icon, foreground: BrandMark's shield (Design.kt) drawn as a vector, the mark at the
+     same proportion as on its 68 dp tile (shield = half the visible tile). Colour = onInk (light). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M54.00,38.88 L66.96,43.92 L66.96,54.00 C66.96,61.92 61.20,66.96 54.00,69.84 C46.80,66.96 41.04,61.92 41.04,54.00 L41.04,43.92 Z" android:strokeColor="#F7F6F2" android:strokeWidth="3.06"
+        android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" />
+    <path android:pathData="M51.30,54.00 a2.70,2.70 0 1,0 5.40,0 a2.70,2.70 0 1,0 -5.40,0 Z" android:fillColor="#F7F6F2" />
+</vector>

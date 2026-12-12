@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- -Pnext only. The root reads v2_next; the window background is the theme's bg so the start never flashes white. -->
+<resources>
+    <bool name="v2_next">true</bool>
+    <color name="v2_window_bg">#F4F2EC</color>
+    <style name="V2Window" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/v2_window_bg</item>
+        <item name="android:colorBackground">@color/v2_window_bg</item>
+    </style>
+</resources>

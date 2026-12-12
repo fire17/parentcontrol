@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One-tap: the watch and the home-screen widget (parent v2, WatchPage.kt, OneTapWidget.kt). -->
+<resources>
+    <string name="ot_title">שעון ולחיצה אחת</string>
+    <string name="ot_intro">כפתורים בשעון ובווידג\'ט שמשנים מצב בלחיצה אחת.</string>
+    <string name="ot_switch">לחיצה אחת, בלי פתיחת הטלפון</string>
+    <string name="ot_warning">כשזה דולק, לחיצה אחת בשעון או בווידג\'ט משנה מצב בלי לפתוח את הטלפון ובלי נעילת האפליקציה. מי שמחזיק בשעון שלכם או בטלפון הפתוח שלכם יכול לשנות מצב.</string>
+    <string name="ot_buttons">הכפתורים בשעון ובווידג\'ט</string>
+    <string name="ot_buttons_note">אפשר לבחור בין כפתור אחד לחמישה. \"חלקי\" ו\"מוגבל\" צריכים רשימה (אפליקציות או מספרי הורים): בלעדיה הכפתור יבקש לפתוח את האפליקציה.</string>
+    <string name="ot_child">על איזה ילד</string>
+    <string name="ot_child_none">לא נבחר ילד: הכפתורים לא ישנו כלום עד שתבחרו.</string>
+    <string name="ot_watch">שעון</string>
+    <string name="ot_watch_when_on">מדליקים כדי לבדוק אם שעון מחובר</string>
+    <string name="ot_watch_yes">שעון מחובר לטלפון הזה.</string>
+    <string name="ot_watch_no">אין שעון מחובר כרגע.</string>
+    <string name="ot_watch_unknown">לא ידוע אם יש שעון מחובר.</string>
+    <string name="ot_save_failed">לא נשמר. נסו שוב.</string>
+    <string name="ot_end_lock">לסיים נעילה</string>
+    <string name="ot_out_sent">נשלח</string>
+    <string name="ot_out_waiting">ממתין לטלפון של הילד</string>
+    <string name="ot_out_failed">לא נשלח</string>
+    <string name="ot_out_needs_app">צריך לפתוח את האפליקציה בטלפון</string>
+    <string name="ot_out_kid_old">דרושה גרסה חדשה של אפליקציית הילד</string>
+    <string name="ot_out_off">לחיצה אחת כבויה. מדליקים בהגדרות בטלפון</string>
+</resources>

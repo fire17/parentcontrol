@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the child sees per app (CardOptionsUi.kt): show / tap / message. Same keys as values/strings_cards.xml. -->
+<resources>
+    <string name="cd_show_title">Show on the home screen</string>
+    <string name="cd_show_when_open">Only when open</string>
+    <string name="cd_show_always">Always, dimmed when locked</string>
+    <string name="cd_show_never">Never</string>
+    <string name="cd_show_never_note">A hidden app is not blocked: while it is open for use, another app can still open it.</string>
+    <string name="cd_tap_title">When a locked app is tapped</string>
+    <string name="cd_tap_ask">Block screen with asking</string>
+    <string name="cd_tap_message">Block screen without asking</string>
+    <string name="cd_tap_nothing">Nothing happens</string>
+    <string name="cd_tap_ask_off">Asking is off for this child right now, so the block screen shows without asking.</string>
+    <string name="cd_lock_only_note">The phone\'s own home screen ignores these two choices: it shows every app, and \"Nothing happens\" shows the block screen.</string>
+    <string name="cd_msg_title">Message to the child</string>
+    <string name="cd_msg_desc">Shown on this app\'s block screen, exactly as you write it.</string>
+    <string name="cd_msg_placeholder">Optional</string>
+    <string name="cd_msg_left">%1$d characters left</string>
+    <string name="cd_msg_bad">Only plain text on one line.</string>
+    <string name="cd_general_title">General message to the child</string>
+    <string name="cd_general_desc">Shown on the block screen of every app that has no message of its own.</string>
+    <string name="cd_needs_update">To choose what the child sees, update the app on the child\'s phone.</string>
+</resources>
