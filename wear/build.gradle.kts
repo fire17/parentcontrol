@@ -26,8 +26,8 @@ android {
         applicationId = "com.fire17.parentcontrol.parent.next"
         minSdk = 30
         targetSdk = 35
-        versionName = "0.1.0-next"
-        versionCode = 1
+        versionName = "0.2.0-next"
+        versionCode = 2
     }
 
     compileOptions {
@@ -63,4 +63,6 @@ dependencies {
     implementation("androidx.wear.protolayout:protolayout:1.3.0")
     implementation("androidx.wear.protolayout:protolayout-expression:1.3.0")
     implementation("androidx.concurrent:concurrent-futures:1.1.0")
+    // The pure parts (Wire, TilePick) are tested on the JVM.
+    testImplementation("junit:junit:4.13.2")
 }

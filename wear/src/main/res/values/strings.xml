@@ -3,6 +3,9 @@
 <resources>
     <string name="w_app_name">בקרת הורים</string>
     <string name="w_tile_name">לחיצה אחת</string>
+    <string name="w_tile_mode">מצב</string>
+    <string name="w_tile_lock">נעילה</string>
+    <string name="w_none_chosen">לא נבחר כפתור לאריח הזה. בוחרים בהגדרות בטלפון</string>
     <string name="w_full">מלא</string>
     <string name="w_partial">חלקי</string>
     <string name="w_limited">מוגבל</string>

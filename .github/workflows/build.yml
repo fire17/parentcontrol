@@ -106,11 +106,11 @@ jobs:
       - name: Tests of all three modules (the old parent app's component list is checked here too)
         run: ./gradlew --no-daemon --continue :core:test :kid:testDebugUnitTest :parent:testDebugUnitTest
 
-      - name: Parent tests as the new app (and its permission list)
+      - name: Parent tests as the new app (and its permission list), and the watch app's tests
         run: |
           set -eu
           KID=$(ls ci-dist/parentcontrol-kid-*.apk | grep -v owner | head -1)
-          ./gradlew --no-daemon --continue -Pnext "-PbundleKid=$PWD/$KID" :parent:parentPermissionsCheck :parent:testDebugUnitTest
+          ./gradlew --no-daemon --continue -Pnext "-PbundleKid=$PWD/$KID" :parent:parentPermissionsCheck :parent:testDebugUnitTest :wear:testDebugUnitTest
 
       - uses: actions/upload-artifact@v4
         if: always()

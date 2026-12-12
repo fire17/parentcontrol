@@ -46,3 +46,30 @@ object Wire {
         return Reply(p[0], p[1], p.size == 3)
     }
 }
+
+/**
+ * Which buttons each tile shows. Pure (tested). Every tile shows ONLY buttons the parent chose on the phone
+ * ([Wire.State.buttons]): a tile never offers an action the parent left out.
+ */
+object TilePick {
+    val MODES = listOf("FULL", "PARTIAL", "LIMITED")
+
+    /** The one-tap tile: the first three chosen buttons (a tile has little room; the app shows them all). */
+    fun oneTap(state: Wire.State?): List<String> = if (state == null || !state.on) emptyList() else state.buttons.take(3)
+
+    /** The mode tile: the chosen modes, in the fixed order full, partial, limited. */
+    fun modes(state: Wire.State?): List<String> = if (state == null || !state.on) emptyList() else MODES.filter { it in state.buttons }
+
+    /** The mode in force, when it is one of the three: the button to mark. A lock or a custom day marks none. */
+    fun marked(now: String?): String? = now?.takeIf { it in MODES }
+
+    /**
+     * The lock tile: ONE button. While everything is locked it ends the lock, otherwise it locks; each only
+     * if the parent chose that button. Null = nothing to show (off, or neither button was chosen).
+     */
+    fun lock(state: Wire.State?, now: String?): String? {
+        if (state == null || !state.on) return null
+        val want = if (now == "LOCKED") "END_LOCK" else "LOCK_ALL"
+        return want.takeIf { it in state.buttons }
+    }
+}

@@ -2,6 +2,9 @@
 <resources>
     <string name="w_app_name">Parental controls</string>
     <string name="w_tile_name">One tap</string>
+    <string name="w_tile_mode">Mode</string>
+    <string name="w_tile_lock">Lock</string>
+    <string name="w_none_chosen">No button was chosen for this tile. Choose in the phone\'s settings</string>
     <string name="w_full">Full</string>
     <string name="w_partial">Partial</string>
     <string name="w_limited">Limited</string>

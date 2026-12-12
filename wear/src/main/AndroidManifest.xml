@@ -27,11 +27,38 @@
             </intent-filter>
         </activity>
 
-        <!-- The tile. Bound only by the system tile host (BIND_TILE_PROVIDER guards it). -->
+        <!-- The one-tap tile. Bound only by the system tile host (BIND_TILE_PROVIDER guards it). -->
         <service
             android:name=".OneTapTile"
             android:exported="true"
             android:label="@string/w_tile_name"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/ic_watch" />
+        </service>
+
+        <!-- The mode tile and the lock tile: guarded the same way as the one-tap tile. -->
+        <service
+            android:name=".ModeTile"
+            android:exported="true"
+            android:label="@string/w_tile_mode"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/ic_watch" />
+        </service>
+
+        <service
+            android:name=".LockTile"
+            android:exported="true"
+            android:label="@string/w_tile_lock"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter>
                 <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
