@@ -14,8 +14,12 @@ import com.fire17.parentcontrol.core.Rules
  * [QuickGate.draftFor] builds) or the "lock everything" one-time change and its end.
  */
 object OneTap {
-    /** What one button does. The names travel to/from the watch as plain ASCII (see [parse]). */
-    enum class Action { FULL, PARTIAL, LIMITED, LOCK_ALL, END_LOCK }
+    /**
+     * What one button does. The names travel to/from the watch as plain ASCII (see [parse]); each is at most 16
+     * bytes (WatchWire.parseTap). LOCK_MORNING = "lock everything until the morning": the SAME lock-everything one-time
+     * change Home sends, with an end time (NowAction.LockAll untilAt = [Morning.next]); the child's phone ends it.
+     */
+    enum class Action { FULL, PARTIAL, LIMITED, LOCK_ALL, END_LOCK, LOCK_MORNING }
 
     /** What the watch / widget is told. */
     enum class Outcome { SENT, WAITING, FAILED, NEEDS_APP, OFF }
@@ -50,7 +54,7 @@ object OneTap {
         Action.FULL -> Mode.FULL
         Action.PARTIAL -> Mode.PARTIAL
         Action.LIMITED -> Mode.LIMITED
-        Action.LOCK_ALL, Action.END_LOCK -> null
+        Action.LOCK_ALL, Action.END_LOCK, Action.LOCK_MORNING -> null
     }
 
     /**
@@ -70,7 +74,8 @@ object OneTap {
      */
     fun toggle(current: List<Action>, a: Action): List<Action> {
         val set = current.toMutableSet()
-        if (a in set) { if (set.size > MIN_BUTTONS) set -= a } else set += a
+        // The last button cannot be removed, and a sixth cannot be added (the widget has five slots): unchanged.
+        if (a in set) { if (set.size > MIN_BUTTONS) set -= a } else if (set.size < MAX_BUTTONS) set += a
         return Action.entries.filter { it in set }.take(MAX_BUTTONS)
     }
 
@@ -95,7 +100,7 @@ object OneTap {
         else -> when (a) {
             Action.FULL, Action.PARTIAL, Action.LIMITED ->
                 if (modeDraft(child, modeOf(a)!!) == null) Verdict.NEEDS_APP else Verdict.APPLY
-            Action.LOCK_ALL -> if (child.v2.isV2) Verdict.APPLY else Verdict.NOT_SUPPORTED
+            Action.LOCK_ALL, Action.LOCK_MORNING -> if (child.v2.isV2) Verdict.APPLY else Verdict.NOT_SUPPORTED
             Action.END_LOCK -> when {
                 !child.v2.isV2 -> Verdict.NOT_SUPPORTED
                 activeLocks(child, now).isEmpty() && queuedLocks(child).isEmpty() -> Verdict.NOTHING_TO_END
@@ -185,6 +190,26 @@ object OneTap {
         return if (rules != null) Now(RulesPresets.matching(PassiveRules.of(rules)), activeLocks(child, now).isNotEmpty())
         else child.known?.policy?.mode?.let { Now(it, false) }
     }
+}
+
+/**
+ * "Until the morning" (LOCK_MORNING): the next occurrence of the morning hour, in the phone's time zone. Pure, tested.
+ * At 01:00 → today 06:00; at 07:00 → tomorrow 06:00; pressed at exactly 06:00 → tomorrow 06:00 (strictly after now,
+ * so the lock never ends the instant it starts). DST: a morning hour inside a spring gap is the first instant after
+ * the gap; in an autumn overlap, the earlier one (core ZoneTime's rule).
+ */
+object Morning {
+    const val DEFAULT_MINUTE = 6 * 60
+    /** The settings page's choices: 05:00 … 09:00 every 30 minutes. */
+    val CHOICES: List<Int> = (10..18).map { it * 30 }
+
+    fun next(now: Long, minuteOfDay: Int, zone: java.time.ZoneId): Long =
+        com.fire17.parentcontrol.core.ZoneTime.nextAfter(now, minuteOfDay.coerceIn(0, 24 * 60 - 1), zone)
+
+    /** The stored hour ("360" = 06:00): only a value from [CHOICES]; anything else is [DEFAULT_MINUTE]. */
+    fun minuteFrom(raw: String?): Int = raw?.trim()?.toIntOrNull()?.takeIf { it in CHOICES } ?: DEFAULT_MINUTE
+
+    fun label(minuteOfDay: Int): String = "%02d:%02d".format(minuteOfDay / 60, minuteOfDay % 60)
 }
 
 /**

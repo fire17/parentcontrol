@@ -68,6 +68,20 @@
                 android:resource="@drawable/ic_watch" />
         </service>
 
+        <!-- The "until the morning" tile (one button; shown only if the parent chose it on the phone). Guarded the same way. -->
+        <service
+            android:name=".MorningTile"
+            android:exported="true"
+            android:label="@string/w_tile_morning"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/ic_watch" />
+        </service>
+
         <!-- The phone's state item changed: redraw the tile. Limited to the one path. -->
         <service
             android:name=".StateListener"

@@ -49,6 +49,7 @@ object OneTapWidget {
         OneTap.Action.LIMITED -> R.string.mode_LIMITED
         OneTap.Action.LOCK_ALL -> R.string.rn_now_lock
         OneTap.Action.END_LOCK -> R.string.ot_end_lock
+        OneTap.Action.LOCK_MORNING -> R.string.ot_lock_morning
     }
 
     private fun tapIntent(ctx: Context, a: OneTap.Action): PendingIntent {

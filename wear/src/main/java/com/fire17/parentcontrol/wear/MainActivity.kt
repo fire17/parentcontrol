@@ -88,7 +88,7 @@ private fun Screen() {
                             }
                         },
                         enabled = !sending,
-                        colors = if (a == "LOCK_ALL") ChipDefaults.primaryChipColors() else ChipDefaults.secondaryChipColors(),
+                        colors = if (a == "LOCK_ALL" || a == "LOCK_MORNING") ChipDefaults.primaryChipColors() else ChipDefaults.secondaryChipColors(),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
                     )
                 }

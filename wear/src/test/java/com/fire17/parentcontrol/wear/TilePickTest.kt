@@ -54,4 +54,19 @@ class TilePickTest {
         assertEquals(Wire.State(false, emptyList(), "-"), Wire.parseState("0||-"))
         for (bad in listOf(null, "", "1|FULL", "2|FULL|FULL", "1|FULL|NOPE", "1|FULL|FULL|x")) assertNull(Wire.parseState(bad))
     }
+
+    @Test fun the_morning_tile_shows_only_when_chosen_and_ends_the_lock_while_locked() {
+        assertNull(TilePick.morning(on("FULL", "LOCK_ALL", "END_LOCK"), "FULL"))           // not chosen: nothing
+        assertEquals("LOCK_MORNING", TilePick.morning(on("LOCK_MORNING"), "FULL"))
+        assertEquals("LOCK_MORNING", TilePick.morning(on("LOCK_MORNING", "END_LOCK"), "CUSTOM"))
+        assertEquals("END_LOCK", TilePick.morning(on("LOCK_MORNING", "END_LOCK"), "LOCKED"))
+        assertNull("end-lock not chosen", TilePick.morning(on("LOCK_MORNING"), "LOCKED"))
+        assertNull(TilePick.morning(off, "FULL"))
+        assertNull(TilePick.morning(null, "FULL"))
+    }
+
+    @Test fun the_watch_knows_the_new_action_and_it_is_not_a_default() {
+        assertEquals(Wire.State(true, listOf("LOCK_MORNING", "END_LOCK"), "FULL"), Wire.parseState("1|LOCK_MORNING,END_LOCK|FULL"))
+        assertEquals(false, "LOCK_MORNING" in Wire.DEFAULT_BUTTONS)
+    }
 }

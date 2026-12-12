@@ -75,7 +75,7 @@ abstract class BaseTile : TileService() {
 /** The one-tap tile: the mode in force and up to three of the chosen buttons. */
 class OneTapTile : BaseTile() {
     override fun layout(ctx: Context, state: Wire.State?, now: String?, outcome: PhoneLink.Outcome?) =
-        TileUi.page(ctx, state, now, outcome, TilePick.oneTap(state).map { TileUi.button(ctx, it, strong = it == "LOCK_ALL") })
+        TileUi.page(ctx, state, now, outcome, TilePick.oneTap(state).map { TileUi.button(ctx, it, strong = it == "LOCK_ALL" || it == "LOCK_MORNING") })
 }
 
 /** The mode tile: full / partial / limited (those the parent chose), the one in force marked. */
@@ -94,7 +94,15 @@ class LockTile : BaseTile() {
     }
 }
 
-/** What the three tiles are drawn with. */
+/** The "until the morning" tile: one large button, "lock until the morning", or "end the lock" while locked. */
+class MorningTile : BaseTile() {
+    override fun layout(ctx: Context, state: Wire.State?, now: String?, outcome: PhoneLink.Outcome?): LayoutElementBuilders.LayoutElement {
+        val a = TilePick.morning(state, now)
+        return TileUi.page(ctx, state, now, outcome, if (a == null) emptyList() else listOf(TileUi.button(ctx, a, strong = a == "LOCK_MORNING", height = 72f, size = 17f)))
+    }
+}
+
+/** What the tiles are drawn with. */
 internal object TileUi {
     const val RES_VERSION = "1"
     private val INK = 0xFFFFFFFF.toInt()
@@ -159,7 +167,7 @@ internal object TileUi {
 
 /** Asks the system to redraw the tiles (after a tap, or when the phone sent new buttons or a new mode). */
 object TileUpdate {
-    private val ALL: List<Class<out TileService>> = listOf(OneTapTile::class.java, ModeTile::class.java, LockTile::class.java)
+    private val ALL: List<Class<out TileService>> = listOf(OneTapTile::class.java, ModeTile::class.java, LockTile::class.java, MorningTile::class.java)
 
     fun request(ctx: Context, except: Class<*>? = null) {
         for (c in ALL) {

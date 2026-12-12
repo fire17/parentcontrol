@@ -95,9 +95,10 @@ class OneTapTest {
         assertEquals(OneTap.DEFAULT_BUTTONS, OneTap.decodeButtons("NOPE,,x"))
         assertEquals(listOf(Action.LOCK_ALL, Action.FULL), OneTap.decodeButtons("LOCK_ALL,FULL"))
         assertEquals(listOf(Action.LIMITED), OneTap.decodeButtons("LIMITED,LIMITED,bad"))
-        assertEquals(Action.entries.toList(), OneTap.decodeButtons(Action.entries.joinToString(",") + ",FULL"))
+        // six actions exist, five buttons fit (the widget has five slots): the first five in the stored order
+        assertEquals(Action.entries.take(5), OneTap.decodeButtons(Action.entries.joinToString(",") + ",FULL"))
         assertEquals("LOCK_ALL,FULL", OneTap.encodeButtons(listOf(Action.LOCK_ALL, Action.FULL)))
-        for (l in listOf(listOf(Action.END_LOCK), OneTap.DEFAULT_BUTTONS, Action.entries.toList()))
+        for (l in listOf(listOf(Action.END_LOCK), OneTap.DEFAULT_BUTTONS, Action.entries.take(5), listOf(Action.LOCK_MORNING, Action.END_LOCK)))
             assertEquals(l, OneTap.decodeButtons(OneTap.encodeButtons(l)))
     }
 
@@ -108,7 +109,10 @@ class OneTapTest {
         assertEquals("the last one stays", listOf(Action.LOCK_ALL), OneTap.toggle(listOf(Action.LOCK_ALL), Action.LOCK_ALL))
         var all = listOf<Action>(Action.FULL)
         for (a in Action.entries) if (a !in all) all = OneTap.toggle(all, a)
-        assertEquals(Action.entries.toList(), all)
+        assertEquals("a sixth is refused, nothing else changes", Action.entries.take(5), all)
+        // "until the morning" is NOT a default: it shows only when the parent ticks it
+        assertFalse(Action.LOCK_MORNING in OneTap.DEFAULT_BUTTONS)
+        assertEquals(listOf(Action.LOCK_ALL, Action.LOCK_MORNING), OneTap.toggle(listOf(Action.LOCK_ALL), Action.LOCK_MORNING))
     }
 
     @Test fun child_choice() {
@@ -146,7 +150,7 @@ class OneTapTest {
         assertEquals("0||-", WatchWire.state(false, OneTap.DEFAULT_BUTTONS, OneTap.Now(Mode.FULL, false)))
         // No name, id or number of the child can appear: every part is an enum name or a fixed word.
         val c = child(Mode.LIMITED, contacts = listOf(dad))
-        val s = WatchWire.state(true, Action.entries, OneTap.now(c, T0))
+        val s = WatchWire.state(true, Action.entries.takeLast(5), OneTap.now(c, T0))
         for (secret in listOf(c.name, c.id, c.nodeId, dad.number, dad.name)) assertFalse(s.contains(secret))
         assertTrue(Regex("[01]\\|[A-Z_,]*\\|[A-Z-]+").matches(s))
     }
@@ -155,5 +159,13 @@ class OneTapTest {
         assertEquals(OneTap.Now(Mode.PARTIAL, false), OneTap.now(child(Mode.PARTIAL), T0))
         assertNull(OneTap.now(null, T0))
         assertNull(OneTap.now(Child(id = "c2", name = "", nodeId = "n".repeat(64)), T0))
+    }
+
+    @Test fun every_action_name_fits_the_watch_tap_payload() {
+        for (a in Action.entries) {
+            assertTrue("${a.name} ≤ 16 bytes", a.name.encodeToByteArray().size <= 16)
+            assertEquals(a, WatchWire.parseTap(a.name.encodeToByteArray()))
+        }
+        assertEquals(Action.LOCK_MORNING, WatchWire.parseTap("LOCK_MORNING".encodeToByteArray()))
     }
 }

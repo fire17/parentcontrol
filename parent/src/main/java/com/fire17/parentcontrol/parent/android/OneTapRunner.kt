@@ -25,7 +25,7 @@ object OneTapRunner {
             val vault = app.controller.vault.value
             val id = if (childId != null) childId.takeIf { vault.child(it) != null }
             else OneTap.childFor(OneTapPrefs.child(app), vault.children.map { it.id })
-            OneTapApply.run(app.controller, on, action, id, app.getString(R.string.rn_name_lock))
+            OneTapApply.run(app.controller, on, action, id, app.getString(R.string.rn_name_lock), OneTapPrefs.morningMinute(app))
         }
         if (r.outcome != OneTap.Outcome.OFF) app.kickRetry()
         // OFF answered → WearGate says NOTHING (or the one owed "off"); Play services is not called otherwise.

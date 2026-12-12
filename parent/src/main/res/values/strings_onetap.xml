@@ -16,6 +16,9 @@
     <string name="ot_watch_unknown">לא ידוע אם יש שעון מחובר.</string>
     <string name="ot_save_failed">לא נשמר. נסו שוב.</string>
     <string name="ot_end_lock">לסיים נעילה</string>
+    <string name="ot_lock_morning">לנעול עד הבוקר</string>
+    <string name="ot_morning_hour">עד הבוקר: עד איזו שעה</string>
+    <string name="ot_morning_note">\"לנעול עד הבוקר\" נועל הכול עד %1$s הקרובה, ואז הנעילה נגמרת לבד.</string>
     <string name="ot_out_sent">נשלח</string>
     <string name="ot_out_waiting">ממתין לטלפון של הילד</string>
     <string name="ot_out_failed">לא נשלח</string>

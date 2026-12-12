@@ -59,6 +59,7 @@ object PhoneLink {
         "PARTIAL" -> R.string.w_partial
         "LIMITED" -> R.string.w_limited
         "LOCK_ALL" -> R.string.w_lock_all
+        "LOCK_MORNING" -> R.string.w_lock_morning
         else -> R.string.w_end_lock
     }
 

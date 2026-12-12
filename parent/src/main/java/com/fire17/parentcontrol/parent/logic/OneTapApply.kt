@@ -4,7 +4,8 @@ package com.fire17.parentcontrol.parent.logic
  * The controller part of one-tap, without Android: [OneTap.decide] then the SAME controller calls the app
  * makes by hand. Mode = [ParentController.applyChange] with [OneTap.modeDraft] (Home's segments); lock
  * everything = [ParentController.act] with [NowAction.LockAll] (Home's "לנעול הכול" → "עד שאסיים"); end =
- * [ParentController.act] with [NowAction.End] of that lock (the "לסיים" on its active row). Nothing else is
+ * [ParentController.act] with [NowAction.End] of that lock (the "לסיים" on its active row); until the morning = the
+ * same [NowAction.LockAll] with untilAt = [Morning.next] (the child's phone ends it then). Nothing else is
  * sent. android/OneTapRunner.kt adds the switch file, the stored child and the retry kick around this.
  */
 object OneTapApply {
@@ -24,6 +25,9 @@ object OneTapApply {
         action: OneTap.Action?,
         childId: String?,
         lockName: String,
+        /** LOCK_MORNING: the morning hour (minute of day) and the phone's zone. */
+        morningMinute: Int = Morning.DEFAULT_MINUTE,
+        zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
     ): Result {
         if (!switchOn) return Result(OneTap.Outcome.OFF, null)
         val child = childId?.let { controller.vault.value.child(it) }
@@ -43,6 +47,10 @@ object OneTapApply {
                 OneTap.outcome(r, after != null && (after.pending?.blocked == false || after.v2.pending?.blocked == false))
             }
             OneTap.Action.LOCK_ALL -> actOutcome(controller, id) { controller.act(id, NowAction.LockAll(lockName)) }
+            // The same lock-everything, with an end time: Home's "לנעול הכול" with untilAt (as "calls only until 07:00").
+            OneTap.Action.LOCK_MORNING -> actOutcome(controller, id) {
+                controller.act(id, NowAction.LockAll(lockName, untilAt = Morning.next(now, morningMinute, zone)))
+            }
             OneTap.Action.END_LOCK -> {
                 // A lock still on its way is cancelled here (nothing sent), like "לבטל" on the waiting row.
                 val queued = OneTap.queuedLocks(child)

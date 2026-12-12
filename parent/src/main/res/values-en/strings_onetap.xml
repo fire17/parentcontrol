@@ -15,6 +15,9 @@
     <string name="ot_watch_unknown">Not known whether a watch is connected.</string>
     <string name="ot_save_failed">Not saved. Try again.</string>
     <string name="ot_end_lock">End the lock</string>
+    <string name="ot_lock_morning">Lock until the morning</string>
+    <string name="ot_morning_hour">Until the morning: until what time</string>
+    <string name="ot_morning_note">\"Lock until the morning\" locks everything until the next %1$s, then the lock ends by itself.</string>
     <string name="ot_out_sent">Sent</string>
     <string name="ot_out_waiting">Waiting for the child\'s phone</string>
     <string name="ot_out_failed">Not sent</string>

@@ -6,6 +6,8 @@
     <string name="w_tile_mode">מצב</string>
     <string name="w_tile_lock">נעילה</string>
     <string name="w_none_chosen">לא נבחר כפתור לאריח הזה. בוחרים בהגדרות בטלפון</string>
+    <string name="w_tile_morning">עד הבוקר</string>
+    <string name="w_lock_morning">לנעול עד הבוקר</string>
     <string name="w_full">מלא</string>
     <string name="w_partial">חלקי</string>
     <string name="w_limited">מוגבל</string>

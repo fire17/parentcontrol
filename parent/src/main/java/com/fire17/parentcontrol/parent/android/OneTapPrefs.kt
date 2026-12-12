@@ -18,6 +18,8 @@ object OneTapPrefs {
     private const val FLAG = "onetap.flag"
     private const val BUTTONS = "onetap.buttons"
     private const val CHILD = "onetap.child"
+    /** "Until the morning": the hour as minute of day (Morning.CHOICES); nothing stored = 06:00. */
+    private const val MORNING = "onetap.morning"
     /** "1" while the one "off" write to the watch is still owed (set by on → off, WearGate). Survives a restart. */
     private const val OFF_OWED = "onetap.offowed"
 
@@ -46,6 +48,9 @@ object OneTapPrefs {
     fun setButtons(ctx: Context, list: List<OneTap.Action>): Boolean = write(ctx, BUTTONS, OneTap.encodeButtons(list))
 
     fun child(ctx: Context): String? = read(ctx, CHILD)?.trim()?.ifEmpty { null }
+
+    fun morningMinute(ctx: Context): Int = com.fire17.parentcontrol.parent.logic.Morning.minuteFrom(read(ctx, MORNING))
+    fun setMorningMinute(ctx: Context, minute: Int): Boolean = write(ctx, MORNING, minute.toString())
     fun setChild(ctx: Context, id: String?): Boolean = write(ctx, CHILD, id)
 
     private fun read(ctx: Context, name: String): String? = try {

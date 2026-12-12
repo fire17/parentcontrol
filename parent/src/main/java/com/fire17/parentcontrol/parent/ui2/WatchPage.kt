@@ -123,6 +123,28 @@ internal fun WatchPage(controller: ParentController, lock: AppLock, onBack: () -
         }
         Message(stringResource(R.string.ot_buttons_note), Say.NOTE)
 
+        // "Until the morning": the hour the lock ends (shown when that button is chosen). Behind the app lock too.
+        if (OneTap.Action.LOCK_MORNING in buttons) {
+            var morning by remember { mutableStateOf(OneTapPrefs.morningMinute(ctx)) }
+            SectionLabel(stringResource(R.string.ot_morning_hour))
+            ActionGroup {
+                com.fire17.parentcontrol.parent.logic.Morning.CHOICES.forEachIndexed { i, m ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable(role = Role.RadioButton) {
+                            if (m != morning) guarded { OneTapPrefs.setMorningMinute(ctx, m).also { if (it) morning = m } }
+                        }.rowDivider(i < com.fire17.parentcontrol.parent.logic.Morning.CHOICES.lastIndex, pc.hairline).heightIn(min = 48.dp)
+                            .padding(horizontal = 20.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(com.fire17.parentcontrol.parent.logic.Morning.label(m), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        SelectMark(m == morning)
+                    }
+                }
+            }
+            Message(stringResource(R.string.ot_morning_note, com.fire17.parentcontrol.parent.logic.Morning.label(morning)), Say.NOTE)
+        }
+
         // Which child (only when there are several).
         if (vault.children.size >= 2) {
             val current = OneTap.childFor(stored, vault.children.map { it.id })

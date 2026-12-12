@@ -49,6 +49,8 @@ object AdbKey {
                 // DIGEST_NONE. So both are allowed on THIS key. It never leaves the Keystore, and is used for nothing but
                 // the TLS handshake with the paired watch. If the handshake fails at our certificate, the page shows
                 // CLIENT_KEY_FAILED with the exception class; once a device shows which path works, narrow this to it.
+                // FIELD RESULT 2026-12-13: these exact parameters WORKED on the owner's phone with his Galaxy Watch (pair,
+                // TLS connect, install). Which signing path Conscrypt took is still unknown, so nothing is narrowed yet.
                 KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_DECRYPT)
                     .setAlgorithmParameterSpec(RSAKeyGenParameterSpec(2048, RSAKeyGenParameterSpec.F4))
                     .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512)

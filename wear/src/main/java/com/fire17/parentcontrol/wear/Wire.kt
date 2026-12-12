@@ -14,8 +14,10 @@ object Wire {
     const val PATH_STATE = "/pc/onetap/state"
     const val KEY_STATE = "s"
 
-    val ACTIONS = listOf("FULL", "PARTIAL", "LIMITED", "LOCK_ALL", "END_LOCK")
+    val ACTIONS = listOf("FULL", "PARTIAL", "LIMITED", "LOCK_ALL", "END_LOCK", "LOCK_MORNING")
     val DEFAULT_BUTTONS = listOf("FULL", "LIMITED", "LOCK_ALL", "END_LOCK")
+    /** As the phone's OneTap.MAX_BUTTONS. */
+    const val MAX_BUTTONS = 5
     private val OUTCOMES = setOf("SENT", "WAITING", "FAILED", "NEEDS_APP", "OFF")
     private val NOWS = setOf("FULL", "PARTIAL", "LIMITED", "LOCKED", "CUSTOM", "-")
 
@@ -29,7 +31,7 @@ object Wire {
         return when (p[0]) {
             "0" -> State(false, emptyList(), "-")
             "1" -> {
-                val b = p[1].split(',').filter { it in ACTIONS }.distinct().take(5)
+                val b = p[1].split(',').filter { it in ACTIONS }.distinct().take(MAX_BUTTONS)
                 State(true, b.ifEmpty { DEFAULT_BUTTONS }, now)
             }
             else -> null
@@ -71,5 +73,14 @@ object TilePick {
         if (state == null || !state.on) return null
         val want = if (now == "LOCKED") "END_LOCK" else "LOCK_ALL"
         return want.takeIf { it in state.buttons }
+    }
+
+    /**
+     * The "until the morning" tile: ONE button. Shown only if the parent chose "lock until the morning" on the phone.
+     * While everything is locked it ends the lock (like the lock tile; only if "end the lock" was chosen too).
+     */
+    fun morning(state: Wire.State?, now: String?): String? {
+        if (state == null || !state.on || "LOCK_MORNING" !in state.buttons) return null
+        return if (now == "LOCKED") "END_LOCK".takeIf { it in state.buttons } else "LOCK_MORNING"
     }
 }

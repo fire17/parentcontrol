@@ -250,4 +250,31 @@ class OneTapApplyTest {
         assertEquals(Outcome.FAILED, run(c, true, null, id).outcome)
         assertTrue(kid.requests.isEmpty())
     }
+
+    @Test fun lock_until_the_morning_is_home_s_lock_everything_with_an_end_time(): Unit = runBlocking {
+        val (c, id) = paired()
+        kid.requests.clear()
+        val zone = java.time.ZoneId.of("Asia/Jerusalem")
+        val r = OneTapApply.run(c, true, Action.LOCK_MORNING, id, lockName, morningMinute = 6 * 60, zone = zone)
+        assertEquals(Outcome.SENT, r.outcome)
+        assertEquals(true, r.now?.locked)
+        // exactly one `act add_once`, nothing new on the wire
+        assertEquals(listOf("act"), kid.requests.filter { it == "act" })
+        val once = kidRules().once.single()
+        assertEquals("the same lock-everything change", com.fire17.parentcontrol.core.Access.LOCKED, once.change.others)
+        assertEquals(null, once.change.calls)
+        assertTrue(once.change.apps.isEmpty())
+        assertEquals("ends at the next 06:00", com.fire17.parentcontrol.parent.logic.Morning.next(now, 360, zone), once.until)
+        // and "end the lock" ends it like any lock-everything
+        kid.requests.clear()
+        assertEquals(Outcome.SENT, run(c, true, Action.END_LOCK, id).outcome)
+        assertTrue(kidRules().once.isEmpty())
+    }
+
+    @Test fun lock_until_the_morning_is_refused_with_the_switch_off_and_on_an_old_kid_app(): Unit = runBlocking {
+        val (c, id) = paired()
+        kid.requests.clear()
+        assertEquals(Outcome.OFF, run(c, false, Action.LOCK_MORNING, id).outcome)
+        assertTrue(kid.requests.isEmpty())
+    }
 }
