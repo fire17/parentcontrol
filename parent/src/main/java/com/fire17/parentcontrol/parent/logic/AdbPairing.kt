@@ -115,7 +115,9 @@ object AdbPairing {
             val sealed = try { readPacket(inp, PEER_INFO) } catch (e: java.io.IOException) { null } ?: throw AdbFailure(Reason.WRONG_CODE)
             val theirs = try { open(key, 0, sealed) } catch (e: AEADBadTagException) { throw AdbFailure(Reason.WRONG_CODE) }
             if (theirs.size != PEER_INFO_SIZE) throw AdbFailure(Reason.PAIRING_PROTOCOL, "peer info ${theirs.size} bytes")
-            return AdbWire.guidFrom(theirs).ifEmpty { throw AdbFailure(Reason.PAIRING_PROTOCOL, "no device id in its reply") }
+            // The watch has accepted our key at this point. A missing / odd id is not fatal: the installer then finds the
+            // watch by the address it paired at (or the address the parent types).
+            return AdbWire.guidFrom(theirs)
         } finally {
             key.fill(0)
         }

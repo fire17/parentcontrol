@@ -170,6 +170,13 @@ internal object AdbLink {
             override fun getCertificateChain(alias: String?): Array<X509Certificate> = arrayOf(probe.key.certificate)
             override fun getPrivateKey(alias: String?): PrivateKey { probe.keyHandedOut = true; return probe.key.privateKey }
         }
+        // NO CERTIFICATE PINNING, on purpose (do not "fix"): adbd makes a fresh random TLS key each time it starts
+        // (AOSP packages/modules/adb daemon/auth.cpp, adbd_auth_tls_handshake: "Generate a random RSA key to feed into the
+        // X509 certificate", kept only in memory), i.e. after every wireless-debugging toggle and reboot, so a pin would
+        // refuse the real watch. Pairing is authenticated by the 6-digit code (SPAKE2 over the exported TLS secret). What
+        // ties a later connect to the paired watch: we connect only to the mDNS service named with the GUID learnt at
+        // pairing, and adbd completes TLS only for a client key it stored at pairing. An impostor gets at most the public
+        // APK and the getprop question; nothing it answers is ever run (only parsed, WatchInstallFlow).
         val tm = object : X509TrustManager {
             override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {}
             override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {}

@@ -71,10 +71,15 @@ object AdbWire {
         return out
     }
 
-    /** The watch's GUID from its decrypted 8192-byte peer info (type 0, NUL-terminated text), or "" when unusable. */
+    /**
+     * The watch's GUID from its decrypted 8192-byte peer info, or "" when unusable. adbd sends it with type 1
+     * (ADB_DEVICE_GUID = 1, AOSP packages/modules/adb pairing_connection.h; libadb-android's 0 is wrong); 0 is also
+     * accepted in case a build sends that. The GUID is adbd's persist.adb.wifi.guid, "adb-<serial>-<6 chars>", which
+     * is also its _adb-tls-connect._tcp instance name (daemon/mdns.cpp).
+     */
     fun guidFrom(peerInfo: ByteArray): String {
-        if (peerInfo.size != 8192 || peerInfo[0] != 0.toByte()) return ""
+        if (peerInfo.size != 8192 || (peerInfo[0] != 1.toByte() && peerInfo[0] != 0.toByte())) return ""
         val g = peerInfo.copyOfRange(1, peerInfo.size).takeWhile { it != 0.toByte() }.toByteArray().toString(Charsets.UTF_8)
-        return g.takeIf { s -> s.length in 1..64 && s.all { it.isLetterOrDigit() || it in "-_." } } ?: ""
+        return g.takeIf { s -> s.length in 1..96 && s.all { it.isLetterOrDigit() || it in "-_." } } ?: ""
     }
 }

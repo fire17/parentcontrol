@@ -18,6 +18,7 @@ import com.fire17.parentcontrol.parent.logic.WatchInstall.State
 import com.fire17.parentcontrol.parent.logic.WatchInstall.Step
 import com.fire17.parentcontrol.parent.logic.WatchInstallFlow
 import com.fire17.parentcontrol.parent.logic.WatchInstallGate
+import com.fire17.parentcontrol.parent.logic.WatchFinder
 import com.fire17.parentcontrol.parent.wear.WatchInstallBridge
 import com.fire17.parentcontrol.parent.wear.WatchInstallBridge.Progress
 import kotlinx.coroutines.CoroutineScope
@@ -44,21 +45,24 @@ import kotlin.coroutines.resume
  *
  * Network use, exactly: (1) while the watch page is open and the phone is not paired, an mDNS search for the watch's
  * "Pair new device" screen (_adb-tls-pairing._tcp) on the home Wi-Fi; (2) on "Pair": one TLS connection to that screen;
- * (3) on "Install" / "Update": an mDNS search for THE PAIRED WATCH ONLY (_adb-tls-connect._tcp, the service named with
- * the watch's id learnt at pairing) and one TLS connection to it, which runs ONLY WatchCommands, in WatchInstallFlow's
+ * (3) on "Install" / "Update": an mDNS search for THE PAIRED WATCH ONLY (_adb-tls-connect._tcp: the service named with
+ * the watch's id learnt at pairing, or one at the address it paired at; WatchFinder), or the connect address the parent
+ * typed, and one TLS connection to it, which runs ONLY WatchCommands, in WatchInstallFlow's
  * order (is it a watch, our version, install the carried file). Nothing is logged.
  *
  * Files (app-private, not secret): watchinstall.setup ("1" once "Set up" was pressed), watchinstall.guid (the paired
- * watch's id), watchinstall.seen (version code the watch reported last). The ADB key lives in the Android Keystore
+ * watch's id), watchinstall.host (the IPv4 address it paired at), watchinstall.seen (version code it reported last). The ADB key lives in the Android Keystore
  * (AdbKey), never in a file. A failure AFTER pairing never drops the pairing: the next press retries the connection only.
  */
 object WatchInstaller : WatchInstallBridge.Impl {
     private const val SETUP = "watchinstall.setup"
     private const val GUID = "watchinstall.guid"
     private const val SEEN = "watchinstall.seen"
+    /** The IPv4 address the pairing connected to: the paired watch is accepted at that address even if names differ. */
+    private const val HOST = "watchinstall.host"
     private const val PAIRING_TYPE = "_adb-tls-pairing._tcp"
     private const val CONNECT_TYPE = "_adb-tls-connect._tcp"
-    private const val SEARCH_MS = 12_000L
+    private const val SEARCH_MS = 20_000L
 
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "watch-install").apply { isDaemon = true } }.asCoroutineDispatcher()
     private val scope = CoroutineScope(SupervisorJob() + worker)
@@ -84,7 +88,7 @@ object WatchInstaller : WatchInstallBridge.Impl {
         else -> State.NotPaired
     }
 
-    private fun paired(ctx: Context) = read(ctx, GUID) != null && AdbKey.exists()
+    private fun paired(ctx: Context) = (read(ctx, GUID) != null || read(ctx, HOST) != null) && AdbKey.exists()
 
     private fun event(e: Event) {
         _state.value = WatchInstall.next(_state.value, e)
@@ -142,7 +146,8 @@ object WatchInstaller : WatchInstallBridge.Impl {
             if (key == null) { event(Event.PairFailed(Reason.CLIENT_KEY_FAILED, "key not created")); return@launch }
             try {
                 val guid = AdbLink.pair(target!!.first, target.second, clean!!, key)
-                write(ctx, GUID, guid)
+                write(ctx, GUID, guid.ifEmpty { null })
+                write(ctx, HOST, target.first)
                 write(ctx, SEEN, null)
                 stopPairingSearch(ctx)
                 event(Event.PairOk)
@@ -154,19 +159,21 @@ object WatchInstaller : WatchInstallBridge.Impl {
         }
     }
 
-    override fun install(ctx: Context) {
+    override fun install(ctx: Context, manualAddress: String?) {
         if (WatchInstall.busy(_state.value)) return
         if (gate(ctx, WatchInstallGate.Event.INSTALL_PRESSED) != WatchInstallGate.Do.INSTALL) return
         event(Event.InstallStarted)
         if (_state.value != State.Searching) return
         step(Step.SEARCHING_WATCH)
-        scope.launch { runInstall(ctx) }
+        val manual = manualAddress?.takeIf { it.isNotBlank() }?.let { WatchInstall.parseAddress(it) }
+        scope.launch { runInstall(ctx, manual) }
     }
 
     override fun forget(ctx: Context) {
         if (WatchInstall.busy(_state.value)) return
         AdbKey.forget()
         write(ctx, GUID, null)
+        write(ctx, HOST, null)
         write(ctx, SEEN, null)
         event(Event.Forget)
         if (read(ctx, SETUP) == "1") startPairingSearch(ctx)
@@ -174,13 +181,25 @@ object WatchInstaller : WatchInstallBridge.Impl {
 
     // ---- the install run (on the worker thread; state is already Searching)
 
-    private suspend fun runInstall(ctx: Context) {
+    private suspend fun runInstall(ctx: Context, manual: Pair<String, Int>?) {
         val carried = carried(ctx) ?: run { fail(ctx, Reason.NOTHING_CARRIED, null); return }
         val key = AdbKey.load() ?: run { fail(ctx, Reason.KEY_REFUSED, "no key on this phone"); return }
-        // ONLY the paired watch: the connect service whose name is the id learnt at pairing.
-        val guid = read(ctx, GUID) ?: run { fail(ctx, Reason.KEY_REFUSED, "no watch id"); return }
-        val target = findService(ctx, CONNECT_TYPE) { name -> name == guid }
-        if (target == null) { fail(ctx, Reason.WATCH_NOT_FOUND, null); return }
+        val guid = read(ctx, GUID)
+        val pairedHost = read(ctx, HOST)
+        // The watch's CONNECT address typed by the parent (from the watch's main Wireless debugging screen): used as is.
+        // Otherwise ONLY the paired watch: the service named with its id, or one at the address it paired at.
+        val target: Pair<String, Int>
+        if (manual != null) {
+            target = manual
+        } else {
+            stopPairingSearch(ctx) // one discovery at a time
+            val found = findConnect(ctx, guid, pairedHost)
+            val pick = found.pick
+            val host = pick?.host
+            val port = pick?.port
+            if (host == null || port == null) { fail(ctx, Reason.WATCH_NOT_FOUND, found.summary.detail()); return }
+            target = host to port
+        }
         event(Event.Found)
         step(Step.CONNECTING)
         // The carried file, read by the phone's own package parser: its package and features (the flow refuses others).
@@ -275,33 +294,70 @@ object WatchInstaller : WatchInstallBridge.Impl {
         } catch (e: Exception) { }
     }
 
-    /** Searches [type] for up to [SEARCH_MS] and returns the first service whose name [wanted] accepts, resolved. */
-    private suspend fun findService(ctx: Context, type: String, wanted: (String) -> Boolean): Pair<String, Int>? {
+    private class Found(val pick: WatchFinder.Seen?, val summary: WatchFinder.Summary)
+
+    /**
+     * Searches `_adb-tls-connect._tcp` for up to [SEARCH_MS]: every found service is resolved, ONE AT A TIME (older
+     * NsdManager fails a second resolve while one runs), IPv4 only. Stops at the first service [WatchFinder.accept]s.
+     */
+    private suspend fun findConnect(ctx: Context, guid: String?, pairedHost: String?): Found {
         val nsd = nsd(ctx)
-        return withTimeoutOrNull(SEARCH_MS) {
-            suspendCancellableCoroutine<Pair<String, Int>?> { cont ->
-                var finished = false
-                lateinit var l: NsdManager.DiscoveryListener
-                fun finish(r: Pair<String, Int>?) {
-                    synchronized(this) { if (finished) return; finished = true }
-                    try { nsd.stopServiceDiscovery(l) } catch (e: Exception) { }
-                    if (cont.isActive) cont.resume(r)
+        val names = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
+        val resolved = java.util.Collections.synchronizedList(ArrayList<WatchFinder.Seen>())
+        val queue = java.util.concurrent.LinkedBlockingQueue<NsdServiceInfo>()
+        var listener: NsdManager.DiscoveryListener? = null
+        val pick = withTimeoutOrNull(SEARCH_MS) {
+            suspendCancellableCoroutine<WatchFinder.Seen?> { cont ->
+                val done = java.util.concurrent.atomic.AtomicBoolean(false)
+                val resolving = java.util.concurrent.atomic.AtomicBoolean(false)
+                fun finish(r: WatchFinder.Seen?) { if (done.compareAndSet(false, true) && cont.isActive) cont.resume(r) }
+                fun next() {
+                    if (done.get() || !resolving.compareAndSet(false, true)) return
+                    val info = queue.poll() ?: run { resolving.set(false); return }
+                    resolveOne(nsd, info) { seen ->
+                        if (seen != null) {
+                            resolved += seen
+                            if (WatchFinder.accept(seen, guid, pairedHost)) { finish(seen); return@resolveOne }
+                        }
+                        resolving.set(false)
+                        next()
+                    }
                 }
-                l = object : NsdManager.DiscoveryListener {
+                val l = object : NsdManager.DiscoveryListener {
                     override fun onDiscoveryStarted(serviceType: String) {}
                     override fun onDiscoveryStopped(serviceType: String) {}
                     override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) = finish(null)
                     override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {}
                     override fun onServiceLost(service: NsdServiceInfo) {}
                     override fun onServiceFound(service: NsdServiceInfo) {
-                        if (!wanted(service.serviceName)) return
-                        resolve(ctx, service) { addr -> WatchInstall.parseAddress(addr)?.let { finish(it) } }
+                        if (!names.add(service.serviceName ?: "")) return
+                        // the paired one (by name) goes first
+                        if (WatchFinder.nameMatches(service.serviceName ?: "", guid)) {
+                            val rest = ArrayList<NsdServiceInfo>(); queue.drainTo(rest); queue.add(service); queue.addAll(rest)
+                        } else queue.add(service)
+                        next()
                     }
                 }
-                cont.invokeOnCancellation { try { nsd.stopServiceDiscovery(l) } catch (e: Exception) { } }
-                try { nsd.discoverServices(type, NsdManager.PROTOCOL_DNS_SD, l) } catch (e: Exception) { finish(null) }
+                listener = l
+                try { nsd.discoverServices(CONNECT_TYPE, NsdManager.PROTOCOL_DNS_SD, l) } catch (e: Exception) { finish(null) }
             }
         }
+        listener?.let { try { nsd.stopServiceDiscovery(it) } catch (e: Exception) { } }
+        val list = synchronized(resolved) { resolved.toList() }
+        return Found(pick ?: WatchFinder.pick(list, guid, pairedHost), WatchFinder.summary(synchronized(names) { names.toSet() }, list, guid, pairedHost))
+    }
+
+    @Suppress("DEPRECATION") // resolveService / host: the replacements need API 34; these still work there.
+    private fun resolveOne(nsd: NsdManager, info: NsdServiceInfo, done: (WatchFinder.Seen?) -> Unit) {
+        try {
+            nsd.resolveService(info, object : NsdManager.ResolveListener {
+                override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) = done(null)
+                override fun onServiceResolved(r: NsdServiceInfo) {
+                    val host = (r.host as? Inet4Address)?.hostAddress
+                    done(WatchFinder.Seen(r.serviceName ?: info.serviceName ?: "", host, r.port.takeIf { it in 1..65535 }))
+                }
+            })
+        } catch (e: Exception) { done(null) }
     }
 
     // ---- small files, like OneTapPrefs

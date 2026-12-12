@@ -30,7 +30,8 @@ object WatchInstallBridge {
         fun pageClosed(ctx: Context)
         fun setUp(ctx: Context)
         fun pair(ctx: Context, code: String, manualAddress: String?)
-        fun install(ctx: Context)
+        /** [manualAddress] = the watch's CONNECT "address:port" typed by the parent, or null to search for the paired watch. */
+        fun install(ctx: Context, manualAddress: String?)
         fun forget(ctx: Context)
     }
 
@@ -52,6 +53,6 @@ object WatchInstallBridge {
     fun pageClosed(ctx: Context) { try { impl?.pageClosed(ctx.applicationContext) } catch (e: Exception) { } }
     fun setUp(ctx: Context) { try { impl?.setUp(ctx.applicationContext) } catch (e: Exception) { } }
     fun pair(ctx: Context, code: String, manualAddress: String?) { try { impl?.pair(ctx.applicationContext, code, manualAddress) } catch (e: Exception) { } }
-    fun install(ctx: Context) { try { impl?.install(ctx.applicationContext) } catch (e: Exception) { } }
+    fun install(ctx: Context, manualAddress: String? = null) { try { impl?.install(ctx.applicationContext, manualAddress) } catch (e: Exception) { } }
     fun forget(ctx: Context) { try { impl?.forget(ctx.applicationContext) } catch (e: Exception) { } }
 }

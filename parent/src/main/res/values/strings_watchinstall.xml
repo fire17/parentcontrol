@@ -17,6 +17,7 @@
     <string name="wi_step3">3. הגדרות ← אפשרויות מפתחים: מדליקים \"ניפוי באגים ADB\" ו\"ניפוי באגים אלחוטי\", ומאשרים \"תמיד לאפשר ברשת הזאת\".</string>
     <string name="wi_step3b">4. באותו מסך: מדליקים \"כיבוי Wi-Fi אוטומטי\" כך שהשעון לא יעבור לבלוטות\' ויכבה את ה-Wi-Fi.</string>
     <string name="wi_step4">5. ניפוי באגים אלחוטי ← \"התאמת מכשיר חדש\". על השעון יופיע קוד בן 6 ספרות.</string>
+    <string name="wi_step_timeout">אם לא תעדכנו את השעון במשך שבוע, השעון שוכח את הטלפון ויבקש קוד חדש. אם יש בשעון, באפשרויות מפתחים, הגדרה שמבטלת את פקיעת הזמן של הרשאות ADB, אפשר להדליק אותה כדי שזה לא יקרה.</string>
     <string name="wi_found">השעון נמצא ברשת: %1$s</string>
     <string name="wi_searching_pair">מחפשים את מסך ההתאמה של השעון ברשת…</string>
     <string name="wi_code_label">הקוד מהשעון</string>
@@ -36,11 +37,14 @@
     <string name="wi_done_current">השעון כבר עם הגרסה האחרונה (%1$s).</string>
     <string name="wi_checking">בודקים שהמכשיר הוא השעון ומה מותקן עליו…</string>
     <string name="wi_sending">שולחים את הקובץ לשעון… %1$d%%</string>
+    <string name="wi_connect_label">הכתובת והפורט של השעון</string>
+    <string name="wi_connect_helper">בשעון: אפשרויות מפתחים ← ניפוי באגים אלחוטי. הכתובת שמופיעה במסך הזה עצמו (לא זו של \"התאמת מכשיר חדש\"), למשל 192.168.x.x:41000</string>
+    <string name="wi_connect_button">להתקין לפי הכתובת הזאת</string>
     <string name="wi_forget">לשכוח את השעון</string>
     <string name="wi_err_bad_code">הקוד צריך להיות בדיוק 6 ספרות.</string>
     <string name="wi_err_pairing_not_found">מסך ההתאמה לא נמצא. ודאו שעל השעון פתוח \"התאמת מכשיר חדש\" ושהוא על אותה רשת, או כתבו את הכתובת והפורט.</string>
     <string name="wi_err_wrong_code">השעון לא קיבל את הקוד. פתחו שוב \"התאמת מכשיר חדש\" ונסו עם הקוד החדש.</string>
-    <string name="wi_err_watch_not_found">השעון לא נמצא ברשת. ודאו ש\"ניפוי באגים אלחוטי\" דלוק בשעון ושהוא על אותה רשת Wi-Fi.</string>
+    <string name="wi_err_watch_not_found">השעון לא נמצא ברשת. ודאו ש\"ניפוי באגים אלחוטי\" דלוק בשעון ושהוא על אותה רשת Wi-Fi. ניפוי באגים אלחוטי נכבה לבד כשהשעון מתנתק מה-Wi-Fi: אם כך, הדליקו אותו שוב (בלי קוד חדש).</string>
     <string name="wi_err_not_paired">השעון לא קיבל את המפתח של הטלפון הזה (אולי הוסר ב\"מכשירים מותאמים\"). צריך להתאים שוב.</string>
     <string name="wi_err_pairing_protocol">ההתאמה נקטעה באמצע בגלל תשובה לא צפויה מהשעון. פתחו שוב \"התאמת מכשיר חדש\" ונסו שוב.</string>
     <string name="wi_err_tls">לא הצלחנו לפתוח חיבור מוצפן עם השעון.</string>

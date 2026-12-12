@@ -16,6 +16,7 @@
     <string name="wi_step3">3. Settings → Developer options: turn on \"ADB debugging\" and \"Wireless debugging\", and allow \"Always on this network\".</string>
     <string name="wi_step3b">4. On the same screen: turn on \"Turn off automatic Wi-Fi\" so the watch does not switch to Bluetooth and drop Wi-Fi.</string>
     <string name="wi_step4">5. Wireless debugging → \"Pair new device\". The watch shows a 6-digit code.</string>
+    <string name="wi_step_timeout">If you do not update the watch for a week, the watch forgets this phone and asks for a new code. If the watch has a setting in Developer options that turns off the ADB authorization timeout, turn it on to prevent that.</string>
     <string name="wi_found">Watch found on the network: %1$s</string>
     <string name="wi_searching_pair">Looking for the watch\'s pairing screen on the network…</string>
     <string name="wi_code_label">The code on the watch</string>
@@ -35,11 +36,14 @@
     <string name="wi_done_current">The watch already has the latest version (%1$s).</string>
     <string name="wi_checking">Checking that the device is the watch and what is on it…</string>
     <string name="wi_sending">Sending the file to the watch… %1$d%%</string>
+    <string name="wi_connect_label">The watch\'s address and port</string>
+    <string name="wi_connect_helper">On the watch: Developer options → Wireless debugging. The address shown on that screen itself (not the one under \"Pair new device\"), e.g. 192.168.x.x:41000</string>
+    <string name="wi_connect_button">Install using this address</string>
     <string name="wi_forget">Forget the watch</string>
     <string name="wi_err_bad_code">The code must be exactly 6 digits.</string>
     <string name="wi_err_pairing_not_found">The pairing screen was not found. Make sure \"Pair new device\" is open on the watch and it is on the same network, or type the address and port.</string>
     <string name="wi_err_wrong_code">The watch did not accept the code. Open \"Pair new device\" again and try the new code.</string>
-    <string name="wi_err_watch_not_found">The watch is not on the network. Make sure \"Wireless debugging\" is on on the watch and it is on the same Wi-Fi.</string>
+    <string name="wi_err_watch_not_found">The watch is not on the network. Make sure \"Wireless debugging\" is on on the watch and it is on the same Wi-Fi. Wireless debugging switches itself off when the watch drops Wi-Fi: if so, turn it on again (no new code needed).</string>
     <string name="wi_err_not_paired">The watch did not accept this phone\'s key (maybe it was removed under \"Paired devices\"). Pair again.</string>
     <string name="wi_err_pairing_protocol">Pairing broke off on an unexpected answer from the watch. Open \"Pair new device\" again and retry.</string>
     <string name="wi_err_tls">Could not open an encrypted connection with the watch.</string>

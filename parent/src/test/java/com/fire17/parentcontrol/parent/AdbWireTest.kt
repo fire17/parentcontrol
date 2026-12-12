@@ -61,7 +61,7 @@ class AdbWireTest {
         val info = ByteArray(8192).also { "adb-TESTSERIAL-AbCdEf".toByteArray().copyInto(it, 1) }
         assertEquals("adb-TESTSERIAL-AbCdEf", AdbWire.guidFrom(info))
         assertEquals("", AdbWire.guidFrom(info.copyOf(100)))
-        assertEquals("", AdbWire.guidFrom(info.copyOf().also { it[0] = 1 }))
+        assertEquals("", AdbWire.guidFrom(info.copyOf().also { it[0] = 2 }))
         assertEquals("", AdbWire.guidFrom(ByteArray(8192).also { "a b;c".toByteArray().copyInto(it, 1) }))
     }
 }

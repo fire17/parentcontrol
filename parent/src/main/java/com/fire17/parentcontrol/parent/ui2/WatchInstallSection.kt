@@ -61,6 +61,7 @@ internal fun WatchInstallSection(guarded: (() -> Unit) -> Unit) {
     var lastSeen by remember { mutableStateOf<Long?>(null) }
     var code by remember { mutableStateOf("") }
     var manual by remember { mutableStateOf("") }
+    var connectAddr by remember { mutableStateOf("") }
     val supported = WatchInstallBridge.supported()
 
     LaunchedEffect(Unit) {
@@ -94,7 +95,7 @@ internal fun WatchInstallSection(guarded: (() -> Unit) -> Unit) {
             if (carriedRead && c != null) {
                 if (!supported) Message(stringResource(R.string.wi_phone_too_old), Say.NOTE)
                 else Body(state, progress, c, lastSeen, seen, code, manual, onCode = { code = it.filter { ch -> ch.isDigit() || ch == ' ' }.take(7) },
-                    onManual = { manual = it.take(21) }, guarded = guarded)
+                    onManual = { manual = it.take(21) }, connectAddr = connectAddr, onConnectAddr = { connectAddr = it.take(21) }, guarded = guarded)
             }
         }
     }
@@ -104,7 +105,7 @@ internal fun WatchInstallSection(guarded: (() -> Unit) -> Unit) {
 @Composable
 private fun Body(
     state: State, progress: WatchInstallBridge.Progress?, carried: WatchApp, lastSeen: Long?, seen: String?, code: String, manual: String,
-    onCode: (String) -> Unit, onManual: (String) -> Unit, guarded: (() -> Unit) -> Unit,
+    onCode: (String) -> Unit, onManual: (String) -> Unit, connectAddr: String, onConnectAddr: (String) -> Unit, guarded: (() -> Unit) -> Unit,
 ) {
     val ctx = LocalContext.current
     val pc = LocalPColors.current
@@ -120,6 +121,8 @@ private fun Body(
             PairForm(state, seen, code, manual, onCode, onManual, guarded)
         } else {
             FailureLines(state)
+            // Not found by the network search: the watch's CONNECT address can be typed (main Wireless debugging screen).
+            if (state.reason == Reason.WATCH_NOT_FOUND) ConnectAddressPart(connectAddr, onConnectAddr, guarded)
             InstallPart(state, carried, lastSeen, guarded)
             // The watch refused our key: offer pairing again right here (the retry button stays too).
             if (state.reason == Reason.KEY_REFUSED) PairForm(state, seen, code, manual, onCode, onManual, guarded)
@@ -143,6 +146,8 @@ private fun PairForm(state: State, seen: String?, code: String, manual: String, 
     Text(stringResource(R.string.wi_steps_title), style = MaterialTheme.typography.titleSmall)
     for (s in listOf(R.string.wi_step1, R.string.wi_step2, R.string.wi_step3, R.string.wi_step3b, R.string.wi_step4))
         Text(stringResource(s), style = MaterialTheme.typography.bodyMedium)
+    // AOSP: a paired key expires after 7 days without a connection (Settings.Global.DEFAULT_ADB_ALLOWED_CONNECTION_TIME).
+    Message(stringResource(R.string.wi_step_timeout), Say.NOTE)
     if (seen != null) Message(stringResource(R.string.wi_found, seen), Say.OK)
     else Message(stringResource(R.string.wi_searching_pair), Say.WAIT)
     PField(code, onCode, stringResource(R.string.wi_code_label), helper = stringResource(R.string.wi_code_helper),
@@ -154,6 +159,18 @@ private fun PairForm(state: State, seen: String?, code: String, manual: String, 
         enabled = WatchInstall.cleanCode(code) != null,
         modifier = Modifier.fillMaxWidth(),
     ) { Text(stringResource(R.string.wi_pair_button)) }
+}
+
+@Composable
+private fun ConnectAddressPart(addr: String, onAddr: (String) -> Unit, guarded: (() -> Unit) -> Unit) {
+    val ctx = LocalContext.current
+    PField(addr, onAddr, stringResource(R.string.wi_connect_label), helper = stringResource(R.string.wi_connect_helper),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+    PButton(
+        onClick = { guarded { WatchInstallBridge.install(ctx, addr) } },
+        enabled = WatchInstall.parseAddress(addr) != null,
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(stringResource(R.string.wi_connect_button)) }
 }
 
 @Composable

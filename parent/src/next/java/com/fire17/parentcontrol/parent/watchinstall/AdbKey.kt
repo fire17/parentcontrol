@@ -42,9 +42,13 @@ object AdbKey {
         return try {
             val g = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_RSA, STORE)
             g.initialize(
-                // TLS 1.3 client auth signs with RSA-PSS. Conscrypt (the platform TLS) hands a Keystore key either a
-                // signature or a raw RSA operation (its padding done by BoringSSL), so both are allowed on THIS key; it is
-                // never used for anything but the TLS handshake with the paired watch.
+                // WIDER THAN NEEDED, on purpose for the first real try (lead's ok, 2026-12-13): TLS 1.3 client auth only
+                // needs an RSA-PSS SIGNATURE. But nobody has yet seen which path Conscrypt takes with a Keystore key on the
+                // owner's phone: a Signature (SHA-256 + PSS) or a raw RSA private operation with the padding done by
+                // BoringSSL itself, which the Keystore only allows as PURPOSE_DECRYPT + ENCRYPTION_PADDING_NONE +
+                // DIGEST_NONE. So both are allowed on THIS key. It never leaves the Keystore, and is used for nothing but
+                // the TLS handshake with the paired watch. If the handshake fails at our certificate, the page shows
+                // CLIENT_KEY_FAILED with the exception class; once a device shows which path works, narrow this to it.
                 KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_DECRYPT)
                     .setAlgorithmParameterSpec(RSAKeyGenParameterSpec(2048, RSAKeyGenParameterSpec.F4))
                     .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512)
