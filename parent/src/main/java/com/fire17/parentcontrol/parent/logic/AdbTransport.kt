@@ -79,6 +79,8 @@ object AdbTransport {
     /** One connection after CNXN: [run] each command in turn. */
     class Session(private val inp: InputStream, private val out: OutputStream, private val maxData: Int) : WatchInstallFlow.Runner {
         private var nextLocalId = 1
+        /** Called after each part of the file the watch has taken: (bytes sent, total). */
+        var onSent: ((Long, Long) -> Unit)? = null
 
         /** Runs ONE [cmd] and returns its whole output. For an install, [apk] supplies exactly sizeBytes bytes. */
         override fun run(cmd: WatchCommands.Cmd, apk: InputStream?): String {
@@ -111,7 +113,7 @@ object AdbTransport {
                     while (true) {
                         val p = read(inp)
                         if (p.arg1 != local) continue
-                        if (p.cmd == A_OKAY) break
+                        if (p.cmd == A_OKAY) { onSent?.invoke(cmd.sizeBytes - left, cmd.sizeBytes); break }
                         if (p.cmd == A_WRTE) keep(p)
                         if (p.cmd == A_CLSE) return reply.toString(Charsets.UTF_8.name())
                     }

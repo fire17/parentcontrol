@@ -6,9 +6,8 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import android.util.AtomicFile
-import android.widget.Toast
-import com.fire17.parentcontrol.parent.R
 import com.fire17.parentcontrol.parent.android.ParentApp
+import com.fire17.parentcontrol.parent.logic.AdbFailure
 import com.fire17.parentcontrol.parent.logic.WatchApp
 import com.fire17.parentcontrol.parent.logic.WatchAppSource
 import com.fire17.parentcontrol.parent.logic.WatchCommands
@@ -16,19 +15,18 @@ import com.fire17.parentcontrol.parent.logic.WatchInstall
 import com.fire17.parentcontrol.parent.logic.WatchInstall.Event
 import com.fire17.parentcontrol.parent.logic.WatchInstall.Reason
 import com.fire17.parentcontrol.parent.logic.WatchInstall.State
+import com.fire17.parentcontrol.parent.logic.WatchInstall.Step
 import com.fire17.parentcontrol.parent.logic.WatchInstallFlow
 import com.fire17.parentcontrol.parent.logic.WatchInstallGate
-import com.fire17.parentcontrol.parent.logic.AdbFailure
 import com.fire17.parentcontrol.parent.wear.WatchInstallBridge
+import com.fire17.parentcontrol.parent.wear.WatchInstallBridge.Progress
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.net.Inet4Address
@@ -37,43 +35,42 @@ import kotlin.coroutines.resume
 
 /*
  * -Pnext only: "Install on the watch". Installs / updates the carried watch.apk on the paired watch over wireless
- * debugging, from the watch page's button or (opt-in, default OFF) when the app is opened.
+ * debugging, ONLY when the parent presses the button on the watch page. Nothing runs in the background, nothing runs
+ * when the app is opened (the first delivery has no auto-update).
  *
  * NOTHING runs until the parent presses "Set up" on the watch page the first time (WatchInstallGate, tested): before
- * that, installing this object only sets WatchInstallBridge.impl; no file is written, no key is made, no network
- * search starts and no socket opens. No background service, no new permission.
+ * that, starting this object only sets WatchInstallBridge.impl; no file is written, no key is made, no network search
+ * starts and no socket opens. No background service, no new permission.
  *
  * Network use, exactly: (1) while the watch page is open and the phone is not paired, an mDNS search for the watch's
  * "Pair new device" screen (_adb-tls-pairing._tcp) on the home Wi-Fi; (2) on "Pair": one TLS connection to that screen;
- * (3) on "Install" / "Update" (or the opt-in auto-update when the app is opened): an mDNS search for the paired watch
- * (_adb-tls-connect._tcp, the service named with the watch's id learnt at pairing) and one TLS connection to it, which
- * runs ONLY WatchCommands (read our version, install the carried file). Nothing is logged.
+ * (3) on "Install" / "Update": an mDNS search for THE PAIRED WATCH ONLY (_adb-tls-connect._tcp, the service named with
+ * the watch's id learnt at pairing) and one TLS connection to it, which runs ONLY WatchCommands, in WatchInstallFlow's
+ * order (is it a watch, our version, install the carried file). Nothing is logged.
  *
  * Files (app-private, not secret): watchinstall.setup ("1" once "Set up" was pressed), watchinstall.guid (the paired
- * watch's id), watchinstall.seen (version code the watch reported last), watchinstall.auto ("on"/"off", default off).
- * The ADB key lives in the Android Keystore (AdbKey), never in a file.
+ * watch's id), watchinstall.seen (version code the watch reported last). The ADB key lives in the Android Keystore
+ * (AdbKey), never in a file. A failure AFTER pairing never drops the pairing: the next press retries the connection only.
  */
 object WatchInstaller : WatchInstallBridge.Impl {
     private const val SETUP = "watchinstall.setup"
     private const val GUID = "watchinstall.guid"
     private const val SEEN = "watchinstall.seen"
-    private const val AUTO = "watchinstall.auto"
     private const val PAIRING_TYPE = "_adb-tls-pairing._tcp"
     private const val CONNECT_TYPE = "_adb-tls-connect._tcp"
     private const val SEARCH_MS = 12_000L
-    private const val AUTO_EVERY_MS = 10 * 60_000L
 
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "watch-install").apply { isDaemon = true } }.asCoroutineDispatcher()
     private val scope = CoroutineScope(SupervisorJob() + worker)
 
     private val _state = MutableStateFlow<State>(State.NotStarted)
     override val state: StateFlow<State> get() = _state
+    private val _progress = MutableStateFlow<Progress?>(null)
+    override val progress: StateFlow<Progress?> get() = _progress
     private val _pairingSeen = MutableStateFlow<String?>(null)
     override val pairingSeen: StateFlow<String?> get() = _pairingSeen
 
     private var pairingSearch: NsdManager.DiscoveryListener? = null
-    private var lastAutoAt = 0L
-    private var autoFailureShown = false
 
     /** From NextHooks at app start: only makes the installer reachable and reads which state the files say. */
     fun start(app: ParentApp) {
@@ -89,11 +86,15 @@ object WatchInstaller : WatchInstallBridge.Impl {
 
     private fun paired(ctx: Context) = read(ctx, GUID) != null && AdbKey.exists()
 
-    private fun event(e: Event) { _state.value = WatchInstall.next(_state.value, e) }
+    private fun event(e: Event) {
+        _state.value = WatchInstall.next(_state.value, e)
+        if (!WatchInstall.busy(_state.value)) _progress.value = null
+    }
+
+    private fun step(s: Step, percent: Int = 0) { _progress.value = Progress(s, percent) }
 
     private fun gate(ctx: Context, e: WatchInstallGate.Event) = WatchInstallGate.act(
-        e, supported = supported(), setUp = read(ctx, SETUP) == "1", paired = paired(ctx), autoUpdate = autoUpdate(ctx),
-        carriedCode = carried(ctx)?.versionCode, lastSeenCode = lastSeenCode(ctx),
+        e, supported = supported(), setUp = read(ctx, SETUP) == "1", paired = paired(ctx), carriedCode = carried(ctx)?.versionCode,
     )
 
     // ---- WatchInstallBridge.Impl
@@ -106,17 +107,17 @@ object WatchInstaller : WatchInstallBridge.Impl {
     ).carried()
 
     override fun lastSeenCode(ctx: Context): Long? = read(ctx, SEEN)?.toLongOrNull()
-    override fun autoUpdate(ctx: Context): Boolean = read(ctx, AUTO) == "on"
-    override fun setAutoUpdate(ctx: Context, on: Boolean): Boolean = write(ctx, AUTO, if (on) "on" else "off")
 
     override fun pageOpened(ctx: Context) {
-        if (gate(ctx, WatchInstallGate.Event.PAGE_OPENED) == WatchInstallGate.Do.SEARCH_PAIRING) startPairingSearch(ctx)
+        val s = _state.value
+        // Not paired, or the watch refused our key (pair again): look for its pairing screen while the page is open.
+        if (gate(ctx, WatchInstallGate.Event.PAGE_OPENED) == WatchInstallGate.Do.SEARCH_PAIRING ||
+            s is State.Failed && s.reason == Reason.KEY_REFUSED && read(ctx, SETUP) == "1") startPairingSearch(ctx)
     }
 
     override fun pageClosed(ctx: Context) = stopPairingSearch(ctx)
 
     override fun setUp(ctx: Context) {
-        if (!supported()) return
         if (gate(ctx, WatchInstallGate.Event.SETUP_PRESSED) != WatchInstallGate.Do.START_SETUP) return
         if (!write(ctx, SETUP, "1")) return
         event(Event.SetUp)
@@ -124,16 +125,18 @@ object WatchInstaller : WatchInstallBridge.Impl {
     }
 
     override fun pair(ctx: Context, code: String, manualAddress: String?) {
-        if (!supported() || WatchInstall.busy(_state.value)) return
+        if (WatchInstall.busy(_state.value)) return
         if (gate(ctx, WatchInstallGate.Event.PAIR_PRESSED) != WatchInstallGate.Do.PAIR) return
         val clean = WatchInstall.cleanCode(code)
         val target = manualAddress?.takeIf { it.isNotBlank() }?.let { WatchInstall.parseAddress(it) }
             ?: _pairingSeen.value?.let { WatchInstall.parseAddress(it) }
         event(Event.PairStarted)
+        if (_state.value != State.Pairing) return
         when {
             clean == null -> { event(Event.PairFailed(Reason.BAD_CODE)); return }
             target == null -> { event(Event.PairFailed(Reason.PAIRING_NOT_FOUND)); return }
         }
+        step(Step.PAIRING)
         scope.launch {
             val key = AdbKey.create()
             if (key == null) { event(Event.PairFailed(Reason.CLIENT_KEY_FAILED, "key not created")); return@launch }
@@ -146,27 +149,18 @@ object WatchInstaller : WatchInstallBridge.Impl {
             } catch (e: AdbFailure) {
                 event(Event.PairFailed(e.reason, e.detail))
             } catch (e: Exception) {
-                event(Event.PairFailed(Reason.OTHER))
+                event(Event.PairFailed(Reason.OTHER, e.javaClass.simpleName))
             }
         }
     }
 
     override fun install(ctx: Context) {
-        if (!supported() || WatchInstall.busy(_state.value)) return
+        if (WatchInstall.busy(_state.value)) return
         if (gate(ctx, WatchInstallGate.Event.INSTALL_PRESSED) != WatchInstallGate.Do.INSTALL) return
-        scope.launch { runInstall(ctx, auto = false) }
-    }
-
-    override fun appOpened(ctx: Context) {
-        val now = System.currentTimeMillis()
-        // Cheap checks first, on the caller's thread: before set-up or with the switch off, nothing is started at all.
-        if (!supported() || read(ctx, SETUP) != "1" || !autoUpdate(ctx)) return
-        if (now - lastAutoAt < AUTO_EVERY_MS || WatchInstall.busy(_state.value)) return
-        scope.launch {
-            if (gate(ctx, WatchInstallGate.Event.APP_OPENED) != WatchInstallGate.Do.INSTALL) return@launch
-            lastAutoAt = now
-            runInstall(ctx, auto = true)
-        }
+        event(Event.InstallStarted)
+        if (_state.value != State.Searching) return
+        step(Step.SEARCHING_WATCH)
+        scope.launch { runInstall(ctx) }
     }
 
     override fun forget(ctx: Context) {
@@ -178,45 +172,47 @@ object WatchInstaller : WatchInstallBridge.Impl {
         if (read(ctx, SETUP) == "1") startPairingSearch(ctx)
     }
 
-    // ---- the install run (on the worker thread)
+    // ---- the install run (on the worker thread; state is already Searching)
 
-    private suspend fun runInstall(ctx: Context, auto: Boolean) {
-        val carried = carried(ctx) ?: return
-        event(Event.InstallStarted)
-        val key = AdbKey.load() ?: run { fail(ctx, Reason.KEY_REFUSED, "no key on this phone", auto); return }
-        // ONLY the paired watch: the connect service whose name is the id learnt at pairing. No id = no install.
-        val guid = read(ctx, GUID)?.takeIf { it != "-" } ?: run { fail(ctx, Reason.KEY_REFUSED, "no watch id", auto); return }
+    private suspend fun runInstall(ctx: Context) {
+        val carried = carried(ctx) ?: run { fail(ctx, Reason.NOTHING_CARRIED, null); return }
+        val key = AdbKey.load() ?: run { fail(ctx, Reason.KEY_REFUSED, "no key on this phone"); return }
+        // ONLY the paired watch: the connect service whose name is the id learnt at pairing.
+        val guid = read(ctx, GUID) ?: run { fail(ctx, Reason.KEY_REFUSED, "no watch id"); return }
         val target = findService(ctx, CONNECT_TYPE) { name -> name == guid }
-        if (target == null) { fail(ctx, Reason.WATCH_NOT_FOUND, null, auto); return }
+        if (target == null) { fail(ctx, Reason.WATCH_NOT_FOUND, null); return }
         event(Event.Found)
+        step(Step.CONNECTING)
         // The carried file, read by the phone's own package parser: its package and features (the flow refuses others).
-        val apkFile = try { copyCarried(ctx) } catch (e: Exception) { null } ?: run { fail(ctx, Reason.NOTHING_CARRIED, "copy", auto); return }
+        val apkFile = try { copyCarried(ctx) } catch (e: Exception) { null } ?: run { fail(ctx, Reason.NOTHING_CARRIED, "copy"); return }
         try {
             val info = ctx.packageManager.getPackageArchiveInfo(apkFile.path, PackageManager.GET_CONFIGURATIONS)
             val features = info?.reqFeatures?.mapNotNull { it.name }.orEmpty()
             AdbLink.connect(target.first, target.second, key).use { conn ->
+                conn.session.onSent = { sent, total ->
+                    val p = WatchInstall.percent(sent, total)
+                    step(if (p >= 100) Step.WAITING_FOR_WATCH else Step.SENDING, p)
+                }
                 val runner = WatchInstallFlow.Runner { cmd, apk ->
-                    if (cmd is WatchCommands.Cmd.Install) { event(Event.VersionKnown(null, carried)); conn.longWait() }
+                    when (cmd) {
+                        WatchCommands.Cmd.AskKind, WatchCommands.Cmd.AskVersion -> step(Step.CHECKING_DEVICE)
+                        is WatchCommands.Cmd.Install -> { event(Event.VersionKnown(null, carried)); step(Step.SENDING, 0); conn.longWait() }
+                    }
                     conn.session.run(cmd, apk)
                 }
                 val result = WatchInstallFlow.run(runner, carried, info?.packageName, features, apkFile.length(), { apkFile.inputStream() },
                     onVersion = { v -> write(ctx, SEEN, v?.toString()) })
-                when (result) {
-                    is WatchInstallFlow.Result.Installed -> {
-                        write(ctx, SEEN, carried.versionCode.toString())
-                        event(Event.Finished(result))
-                        if (auto) toast(ctx, ctx.getString(R.string.wi_auto_done, carried.versionName))
-                    }
-                    is WatchInstallFlow.Result.AlreadyCurrent -> event(Event.Finished(result))
-                    is WatchInstallFlow.Result.Failed -> fail(ctx, result.reason, result.detail, auto)
-                }
+                if (result is WatchInstallFlow.Result.Installed) write(ctx, SEEN, carried.versionCode.toString())
+                event(Event.Finished(result))
             }
         } catch (e: AdbFailure) {
-            fail(ctx, e.reason, e.detail, auto)
+            fail(ctx, e.reason, e.detail)
         } catch (e: java.net.SocketTimeoutException) {
-            fail(ctx, Reason.CONNECTION_LOST, "timeout", auto)
+            fail(ctx, Reason.CONNECTION_LOST, "timeout")
+        } catch (e: java.io.IOException) {
+            fail(ctx, Reason.CONNECTION_LOST, null)
         } catch (e: Exception) {
-            fail(ctx, Reason.CONNECTION_LOST, null, auto)
+            fail(ctx, Reason.OTHER, e.javaClass.simpleName)
         } finally {
             apkFile.delete()
         }
@@ -230,23 +226,12 @@ object WatchInstaller : WatchInstallBridge.Impl {
         return out
     }
 
-    private suspend fun fail(ctx: Context, reason: Reason, detail: String?, auto: Boolean) {
-        // Busy (searching / connecting / installing) → Failed; Finished carries the same for the connected part.
+    /** A failed run: the step and the detail go to the page. The pairing is kept (the next press retries the connect). */
+    private fun fail(ctx: Context, reason: Reason, detail: String?) {
+        if (reason == Reason.KEY_REFUSED) startPairingSearch(ctx) // the page offers pairing again next to the retry
         val s = _state.value
         if (s == State.Connecting || s == State.Installing) event(Event.Finished(WatchInstallFlow.Result.Failed(reason, detail)))
         else event(Event.Failed(reason, detail))
-        // The watch no longer accepts this phone: drop the pairing (the key stays; pairing again reuses it) and look
-        // for the pairing screen again.
-        if (reason == Reason.KEY_REFUSED) { write(ctx, GUID, null); write(ctx, SEEN, null); startPairingSearch(ctx) }
-        // Auto-update says so once per app run (e.g. wireless debugging is off), never on every opening.
-        if (auto && !autoFailureShown) {
-            autoFailureShown = true
-            toast(ctx, ctx.getString(if (reason == Reason.WATCH_NOT_FOUND) R.string.wi_auto_not_found else R.string.wi_auto_failed))
-        }
-    }
-
-    private suspend fun toast(ctx: Context, text: String) = withContext(Dispatchers.Main) {
-        Toast.makeText(ctx, text, Toast.LENGTH_LONG).show()
     }
 
     // ---- mDNS (NsdManager: no permission at targetSdk 35; the search runs in the system service)
@@ -254,7 +239,7 @@ object WatchInstaller : WatchInstallBridge.Impl {
     private fun nsd(ctx: Context) = ctx.getSystemService(Context.NSD_SERVICE) as NsdManager
 
     private fun startPairingSearch(ctx: Context) {
-        if (pairingSearch != null || paired(ctx)) return
+        if (pairingSearch != null) return
         val l = listener(ctx) { info -> _pairingSeen.value = info }
         pairingSearch = l
         try { nsd(ctx).discoverServices(PAIRING_TYPE, NsdManager.PROTOCOL_DNS_SD, l) } catch (e: Exception) { pairingSearch = null }

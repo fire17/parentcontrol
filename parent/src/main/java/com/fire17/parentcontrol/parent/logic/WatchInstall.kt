@@ -70,7 +70,7 @@ object WatchInstall {
         data object PairStarted : Event
         data object PairOk : Event
         data class PairFailed(val reason: Reason, val detail: String? = null) : Event
-        /** Install / update (button or auto-update): look for the paired watch. */
+        /** Install / update (the button): look for the paired watch. */
         data object InstallStarted : Event
         /** The watch's connect service was found (or the typed address is used): connecting now. */
         data object Found : Event
@@ -87,7 +87,8 @@ object WatchInstall {
     /** The one transition table. An event that does not fit the state leaves it as it is. */
     fun next(s: State, e: Event): State = when (e) {
         Event.SetUp -> if (s == State.NotStarted) State.NotPaired else s
-        Event.PairStarted -> if (s == State.NotPaired || s is State.Failed && !s.paired) State.Pairing else s
+        // Pairing (again) is allowed from "not paired", from a failed pairing, and when the watch refused our key.
+        Event.PairStarted -> if (s == State.NotPaired || s is State.Failed && (!s.paired || s.reason == Reason.KEY_REFUSED)) State.Pairing else s
         Event.PairOk -> if (s == State.Pairing) State.Paired(null) else s
         is Event.PairFailed -> if (s == State.Pairing) State.Failed(e.reason, paired = false, detail = e.detail) else s
         Event.InstallStarted -> if (s is State.Paired || s is State.Done || s is State.Failed && s.paired) State.Searching else s
@@ -99,16 +100,27 @@ object WatchInstall {
         }
         is Event.Installed -> if (s == State.Installing) State.Done(e.versionName, installedNow = true) else s
         is Event.Failed -> when (s) {
-            State.Searching, State.Connecting, State.Installing -> State.Failed(e.reason, paired = e.reason != Reason.KEY_REFUSED, detail = e.detail)
+            // A failure after pairing never forgets the pairing: the next press only retries the connection.
+            State.Searching, State.Connecting, State.Installing -> State.Failed(e.reason, paired = true, detail = e.detail)
             State.Pairing -> State.Failed(e.reason, paired = false, detail = e.detail)
             else -> s
         }
         is Event.Finished -> if (s != State.Connecting && s != State.Installing) s else when (val r = e.result) {
             is WatchInstallFlow.Result.Installed -> State.Done(r.versionName, installedNow = true)
             is WatchInstallFlow.Result.AlreadyCurrent -> State.Done(r.versionName, installedNow = false)
-            is WatchInstallFlow.Result.Failed -> State.Failed(r.reason, paired = r.reason != Reason.KEY_REFUSED, detail = r.detail)
+            is WatchInstallFlow.Result.Failed -> State.Failed(r.reason, paired = true, detail = r.detail)
         }
         Event.Forget -> if (s == State.NotStarted) s else State.NotPaired
+    }
+
+    /** What the page says while a run is busy, so a screenshot shows the step it was on. */
+    enum class Step { SEARCHING_PAIRING, PAIRING, SEARCHING_WATCH, CONNECTING, CHECKING_DEVICE, SENDING, WAITING_FOR_WATCH }
+
+    /** Whole percent of [sent] of [total] bytes, 0..100 (100 only when all was sent). */
+    fun percent(sent: Long, total: Long): Int = when {
+        total <= 0 -> 0
+        sent >= total -> 100
+        else -> ((sent * 100) / total).toInt().coerceIn(0, 99)
     }
 
     /** Busy states: the buttons are disabled and a second run never starts beside the first. */
@@ -144,18 +156,16 @@ object WatchInstall {
 }
 
 /**
- * WHEN the watch installer may do anything at all (like [WearGate] for Play services). Pure, tested; the page and the
- * app-open hook do ONLY what [act] returns.
+ * WHEN the watch installer may do anything at all (like [WearGate] for Play services). Pure, tested; the page does ONLY
+ * what [act] returns.
  *
  * RULE: on a phone older than Android 12 ([supported] false) NOTHING, ever (the page only says so). Until the parent
  * presses "Set up" on the watch page the first time ([setUp] false), NOTHING, for every
- * event: no socket, no network search, no key. Auto-update (default OFF) runs only when the app is OPENED, only once
- * paired, and only when the carried version is newer than the one last seen on the watch (or unknown).
+ * event: no socket, no network search, no key. Nothing ever runs in the background or when the app is opened: only these
+ * buttons on the watch page (the first delivery has no auto-update at all).
  */
 object WatchInstallGate {
     enum class Event {
-        /** The app's main screen came to the front (onResume of the main activity). */
-        APP_OPENED,
         /** The watch page was opened. */
         PAGE_OPENED,
         /** The parent pressed "Set up" (first time) on the watch page. */
@@ -172,27 +182,25 @@ object WatchInstallGate {
         START_SETUP,
         /** Look for the pairing screen (only while not paired and the page is open). */
         SEARCH_PAIRING,
-        /** Pair with the typed code (creates the phone's ADB key the first time). */
+        /** Pair with the typed code (creates the phone's ADB key the first time; pairing again replaces the watch id). */
         PAIR,
         /** Connect to the paired watch and install / update if the carried version is newer. */
         INSTALL,
     }
 
     /**
-     * [supported] = Android 12 or later; [setUp] = the parent pressed "Set up" once (a file); [paired] = the phone holds a pairing; [autoUpdate] = the
-     * opt-in switch; [carriedCode] / [lastSeenCode] = the carried version code / the one the watch reported last time.
+     * [supported] = Android 12 or later; [setUp] = the parent pressed "Set up" once (a file); [paired] = the phone holds a
+     * pairing; [carriedCode] = the carried version code (null = nothing carried).
      */
-    fun act(event: Event, setUp: Boolean, paired: Boolean, autoUpdate: Boolean, carriedCode: Long?, lastSeenCode: Long?, supported: Boolean = true): Do {
+    fun act(event: Event, setUp: Boolean, paired: Boolean, carriedCode: Long?, supported: Boolean = true): Do {
         if (!supported) return Do.NOTHING
         // The ONE thing that may happen before set-up is the set-up button itself.
-        if (event == Event.SETUP_PRESSED) return if (paired) Do.NOTHING else Do.START_SETUP
+        if (event == Event.SETUP_PRESSED) return if (paired || setUp) Do.NOTHING else Do.START_SETUP
         if (!setUp) return Do.NOTHING
         return when (event) {
             Event.PAGE_OPENED -> if (!paired) Do.SEARCH_PAIRING else Do.NOTHING
-            Event.PAIR_PRESSED -> if (!paired) Do.PAIR else Do.NOTHING
+            Event.PAIR_PRESSED -> Do.PAIR
             Event.INSTALL_PRESSED -> if (paired && carriedCode != null) Do.INSTALL else Do.NOTHING
-            Event.APP_OPENED ->
-                if (paired && autoUpdate && carriedCode != null && (lastSeenCode == null || carriedCode > lastSeenCode)) Do.INSTALL else Do.NOTHING
             Event.SETUP_PRESSED -> Do.NOTHING
         }
     }

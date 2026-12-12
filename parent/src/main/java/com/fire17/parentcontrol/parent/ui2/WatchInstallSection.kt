@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -28,7 +28,6 @@ import com.fire17.parentcontrol.parent.logic.WatchApp
 import com.fire17.parentcontrol.parent.logic.WatchInstall
 import com.fire17.parentcontrol.parent.logic.WatchInstall.Reason
 import com.fire17.parentcontrol.parent.logic.WatchInstall.State
-import com.fire17.parentcontrol.parent.ui.Busy
 import com.fire17.parentcontrol.parent.ui.LocalPColors
 import com.fire17.parentcontrol.parent.ui.Message
 import com.fire17.parentcontrol.parent.ui.PButton
@@ -56,10 +55,10 @@ internal fun WatchInstallSection(guarded: (() -> Unit) -> Unit) {
     val pc = LocalPColors.current
     val state by WatchInstallBridge.state.collectAsState()
     val seen by WatchInstallBridge.pairingSeen.collectAsState()
+    val progress by WatchInstallBridge.progress.collectAsState()
     var carried by remember { mutableStateOf<WatchApp?>(null) }
     var carriedRead by remember { mutableStateOf(false) }
     var lastSeen by remember { mutableStateOf<Long?>(null) }
-    var auto by remember { mutableStateOf(WatchInstallBridge.autoUpdate(ctx)) }
     var code by remember { mutableStateOf("") }
     var manual by remember { mutableStateOf("") }
     val supported = WatchInstallBridge.supported()
@@ -94,33 +93,17 @@ internal fun WatchInstallSection(guarded: (() -> Unit) -> Unit) {
             }
             if (carriedRead && c != null) {
                 if (!supported) Message(stringResource(R.string.wi_phone_too_old), Say.NOTE)
-                else Body(state, c, lastSeen, seen, code, manual, onCode = { code = it.filter { ch -> ch.isDigit() || ch == ' ' }.take(7) },
+                else Body(state, progress, c, lastSeen, seen, code, manual, onCode = { code = it.filter { ch -> ch.isDigit() || ch == ' ' }.take(7) },
                     onManual = { manual = it.take(21) }, guarded = guarded)
             }
         }
     }
 
-    // The opt-in auto-update switch, only once paired.
-    if (supported && carried != null && (state is State.Paired || state is State.Done || (state as? State.Failed)?.paired == true || WatchInstall.busy(state) && state != State.Pairing)) {
-        ToneCard(Tone.PLAIN) {
-            Row(
-                Modifier.padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.wi_auto), style = MaterialTheme.typography.titleSmall)
-                    Text(stringResource(R.string.wi_auto_note), style = MaterialTheme.typography.bodySmall, color = pc.inkMuted)
-                }
-                Switch(checked = auto, onCheckedChange = { v -> guarded { if (WatchInstallBridge.setAutoUpdate(ctx, v)) auto = v } })
-            }
-        }
-    }
 }
 
 @Composable
 private fun Body(
-    state: State, carried: WatchApp, lastSeen: Long?, seen: String?, code: String, manual: String,
+    state: State, progress: WatchInstallBridge.Progress?, carried: WatchApp, lastSeen: Long?, seen: String?, code: String, manual: String,
     onCode: (String) -> Unit, onManual: (String) -> Unit, guarded: (() -> Unit) -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -130,17 +113,19 @@ private fun Body(
             PButton(onClick = { guarded { WatchInstallBridge.setUp(ctx) } }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.wi_setup_button)) }
             Text(stringResource(R.string.wi_setup_note), style = MaterialTheme.typography.bodySmall, color = pc.inkMuted)
         }
-        State.NotPaired, State.Pairing -> PairForm(state, seen, code, manual, onCode, onManual, guarded)
+        State.NotPaired -> PairForm(state, seen, code, manual, onCode, onManual, guarded)
+        State.Pairing -> StepLine(progress ?: WatchInstallBridge.Progress(WatchInstall.Step.PAIRING))
         is State.Failed -> if (!state.paired) {
             FailureLines(state)
             PairForm(state, seen, code, manual, onCode, onManual, guarded)
         } else {
             FailureLines(state)
             InstallPart(state, carried, lastSeen, guarded)
+            // The watch refused our key: offer pairing again right here (the retry button stays too).
+            if (state.reason == Reason.KEY_REFUSED) PairForm(state, seen, code, manual, onCode, onManual, guarded)
         }
-        State.Searching -> Busy(R.string.wi_searching)
-        State.Connecting -> Busy(R.string.wi_connecting)
-        State.Installing -> Busy(R.string.wi_installing)
+        State.Searching, State.Connecting, State.Installing ->
+            StepLine(progress ?: WatchInstallBridge.Progress(WatchInstall.Step.SEARCHING_WATCH))
         is State.Paired -> {
             Message(stringResource(R.string.wi_paired), Say.OK)
             InstallPart(state, carried, lastSeen, guarded)
@@ -164,8 +149,7 @@ private fun PairForm(state: State, seen: String?, code: String, manual: String, 
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
     if (seen == null) PField(manual, onManual, stringResource(R.string.wi_manual_label), helper = stringResource(R.string.wi_manual_helper),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
-    if (state == State.Pairing) Busy(R.string.wi_pairing)
-    else PButton(
+    PButton(
         onClick = { guarded { WatchInstallBridge.pair(ctx, code, manual.takeIf { seen == null }) } },
         enabled = WatchInstall.cleanCode(code) != null,
         modifier = Modifier.fillMaxWidth(),
@@ -217,5 +201,23 @@ private fun FailureLines(f: State.Failed) {
     f.detail?.let {
         Text(stringResource(R.string.wi_err_detail, f.reason.name, it), style = MaterialTheme.typography.bodySmall,
             color = LocalPColors.current.inkMuted, modifier = Modifier.padding(start = 28.dp))
+    }
+}
+
+/** The step a busy run is on, in words (and the percent while sending), so a screenshot shows where it was. */
+@Composable
+private fun StepLine(p: WatchInstallBridge.Progress) {
+    val text = when (p.step) {
+        WatchInstall.Step.SEARCHING_PAIRING -> stringResource(R.string.wi_searching_pair)
+        WatchInstall.Step.PAIRING -> stringResource(R.string.wi_pairing)
+        WatchInstall.Step.SEARCHING_WATCH -> stringResource(R.string.wi_searching)
+        WatchInstall.Step.CONNECTING -> stringResource(R.string.wi_connecting)
+        WatchInstall.Step.CHECKING_DEVICE -> stringResource(R.string.wi_checking)
+        WatchInstall.Step.SENDING -> stringResource(R.string.wi_sending, p.percent)
+        WatchInstall.Step.WAITING_FOR_WATCH -> stringResource(R.string.wi_installing)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        androidx.compose.material3.CircularProgressIndicator(Modifier.padding(2.dp).size(18.dp), strokeWidth = 2.dp, color = LocalPColors.current.inkMuted)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = LocalPColors.current.inkMuted)
     }
 }

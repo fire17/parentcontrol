@@ -59,11 +59,21 @@ class WatchInstallTest {
         assertEquals(State.Searching, WatchInstall.next(s, Event.InstallStarted))
     }
 
-    @Test fun aWatchThatForgotThePhoneNeedsPairingAgain() {
-        val s = run(Event.InstallStarted, Event.Found, Event.Failed(Reason.KEY_REFUSED), from = State.Paired(2))
-        assertEquals(State.Failed(Reason.KEY_REFUSED, paired = false), s)
-        assertEquals(s, WatchInstall.next(s, Event.InstallStarted))
-        assertEquals(State.Pairing, WatchInstall.next(s, Event.PairStarted))
+    @Test fun aFailureAfterPairingKeepsThePairingAndOnlyRetriesTheConnect() {
+        for (r in listOf(Reason.TLS_FAILED, Reason.CLIENT_KEY_FAILED, Reason.CONNECTION_LOST, Reason.WATCH_NOT_FOUND, Reason.KEY_REFUSED)) {
+            val s = run(Event.InstallStarted, Event.Found, Event.Failed(r), from = State.Paired(2))
+            assertEquals(State.Failed(r, paired = true), s)
+            assertEquals("$r: the next press retries the connect", State.Searching, WatchInstall.next(s, Event.InstallStarted))
+        }
+        // only when the watch refused our key may the parent also pair again (without "forget")
+        assertEquals(State.Pairing, WatchInstall.next(State.Failed(Reason.KEY_REFUSED, true), Event.PairStarted))
+        assertEquals(State.Failed(Reason.TLS_FAILED, true), WatchInstall.next(State.Failed(Reason.TLS_FAILED, true), Event.PairStarted))
+    }
+
+    @Test fun thePercentIsWholeAndHundredOnlyWhenAllWasSent() {
+        assertEquals(0, WatchInstall.percent(0, 1000)); assertEquals(49, WatchInstall.percent(499, 1000))
+        assertEquals(99, WatchInstall.percent(999, 1000)); assertEquals(100, WatchInstall.percent(1000, 1000))
+        assertEquals(0, WatchInstall.percent(5, 0))
     }
 
     @Test fun forgetGoesBackToNotPaired() {
@@ -107,23 +117,23 @@ class WatchInstallTest {
     // ---- the gate: nothing at all before "Set up"
 
     @Test fun beforeSetUpNothingRunsForAnyEvent() {
-        for (e in WatchInstallGate.Event.entries) for (paired in listOf(false, true)) for (auto in listOf(false, true)) for (code in listOf(null, 3L)) {
-            val d = WatchInstallGate.act(e, setUp = false, paired = paired, autoUpdate = auto, carriedCode = code, lastSeenCode = null)
+        for (e in WatchInstallGate.Event.entries) for (paired in listOf(false, true)) for (code in listOf(null, 3L)) {
+            val d = WatchInstallGate.act(e, setUp = false, paired = paired, carriedCode = code)
             if (e == WatchInstallGate.Event.SETUP_PRESSED && !paired) assertEquals(Do.START_SETUP, d)
-            else assertEquals("$e paired=$paired auto=$auto", Do.NOTHING, d)
+            else assertEquals("$e paired=$paired", Do.NOTHING, d)
         }
     }
 
     @Test fun onAnAndroidOlderThan12NothingEverRuns() {
-        for (e in WatchInstallGate.Event.entries) for (setUp in listOf(false, true)) for (paired in listOf(false, true)) for (auto in listOf(false, true))
-            assertEquals("$e", Do.NOTHING, WatchInstallGate.act(e, setUp, paired, auto, carriedCode = 3, lastSeenCode = null, supported = false))
+        for (e in WatchInstallGate.Event.entries) for (setUp in listOf(false, true)) for (paired in listOf(false, true))
+            assertEquals("$e", Do.NOTHING, WatchInstallGate.act(e, setUp, paired, carriedCode = 3, supported = false))
     }
 
     @Test fun theConnectedRunsResultLandsInTheState() {
         val f = WatchInstallFlow.Result.Failed(Reason.INSTALL_REFUSED, "INSTALL_FAILED_VERSION_DOWNGRADE")
         assertEquals(State.Failed(Reason.INSTALL_REFUSED, true, "INSTALL_FAILED_VERSION_DOWNGRADE"), WatchInstall.next(State.Installing, Event.Finished(f)))
         assertEquals(State.Failed(Reason.NOT_A_WATCH, true), WatchInstall.next(State.Connecting, Event.Finished(WatchInstallFlow.Result.Failed(Reason.NOT_A_WATCH))))
-        assertEquals(State.Failed(Reason.KEY_REFUSED, false), WatchInstall.next(State.Connecting, Event.Finished(WatchInstallFlow.Result.Failed(Reason.KEY_REFUSED))))
+        assertEquals(State.Failed(Reason.KEY_REFUSED, true), WatchInstall.next(State.Connecting, Event.Finished(WatchInstallFlow.Result.Failed(Reason.KEY_REFUSED))))
         assertEquals(State.Done("1", true), WatchInstall.next(State.Installing, Event.Finished(WatchInstallFlow.Result.Installed("1"))))
         assertEquals(State.Done("1", false), WatchInstall.next(State.Connecting, Event.Finished(WatchInstallFlow.Result.AlreadyCurrent("1"))))
         assertEquals(State.Paired(2), WatchInstall.next(State.Paired(2), Event.Finished(WatchInstallFlow.Result.Installed("1"))))
@@ -143,25 +153,22 @@ class WatchInstallTest {
         assertTrue("the detail (e.g. the watch's INSTALL_FAILED code) is shown", section.contains("R.string.wi_err_detail"))
     }
 
-    @Test fun autoUpdateIsOptInAndOnlyForANewerCarriedVersion() {
-        fun open(auto: Boolean, paired: Boolean = true, carried: Long? = 3, seen: Long? = 2) =
-            WatchInstallGate.act(WatchInstallGate.Event.APP_OPENED, setUp = true, paired = paired, autoUpdate = auto, carriedCode = carried, lastSeenCode = seen)
-        assertEquals(Do.NOTHING, open(auto = false))
-        assertEquals(Do.INSTALL, open(auto = true))
-        assertEquals(Do.INSTALL, open(auto = true, seen = null))
-        assertEquals(Do.NOTHING, open(auto = true, seen = 3))
-        assertEquals(Do.NOTHING, open(auto = true, seen = 4))
-        assertEquals(Do.NOTHING, open(auto = true, paired = false))
-        assertEquals(Do.NOTHING, open(auto = true, carried = null))
+    @Test fun thereIsNoAutoUpdateInThisDelivery() {
+        // nothing reacts to the app being opened: the gate has no such event, the page no switch, MainActivity no hook
+        assertTrue(WatchInstallGate.Event.entries.none { it.name.contains("OPEN") && it != WatchInstallGate.Event.PAGE_OPENED })
+        val main = File(moduleDir, "src/main/java/com/fire17/parentcontrol/parent/MainActivity.kt").readText()
+        assertTrue(!main.contains("WatchInstall"))
+        val section = File(moduleDir, "src/main/java/com/fire17/parentcontrol/parent/ui2/WatchInstallSection.kt").readText()
+        assertTrue(!section.contains("Switch(") && !section.contains("wi_auto"))
     }
 
     @Test fun pageAndButtonsDoOnlyTheirOwnThing() {
         fun act(e: WatchInstallGate.Event, paired: Boolean, carried: Long? = 3) =
-            WatchInstallGate.act(e, setUp = true, paired = paired, autoUpdate = false, carriedCode = carried, lastSeenCode = null)
+            WatchInstallGate.act(e, setUp = true, paired = paired, carriedCode = carried)
         assertEquals(Do.SEARCH_PAIRING, act(WatchInstallGate.Event.PAGE_OPENED, paired = false))
         assertEquals(Do.NOTHING, act(WatchInstallGate.Event.PAGE_OPENED, paired = true))
         assertEquals(Do.PAIR, act(WatchInstallGate.Event.PAIR_PRESSED, paired = false))
-        assertEquals(Do.NOTHING, act(WatchInstallGate.Event.PAIR_PRESSED, paired = true))
+        assertEquals("pairing again (e.g. after the watch refused our key) is allowed", Do.PAIR, act(WatchInstallGate.Event.PAIR_PRESSED, paired = true))
         assertEquals(Do.INSTALL, act(WatchInstallGate.Event.INSTALL_PRESSED, paired = true))
         assertEquals(Do.NOTHING, act(WatchInstallGate.Event.INSTALL_PRESSED, paired = false))
         assertEquals(Do.NOTHING, act(WatchInstallGate.Event.INSTALL_PRESSED, paired = true, carried = null))
@@ -192,7 +199,7 @@ class WatchInstallTest {
         val page = File(moduleDir, "src/main/java/com/fire17/parentcontrol/parent/ui2/WatchInstallSection.kt").readText()
         // every call that changes something goes through guarded { ... }
         val lines = page.lines()
-        for (call in listOf("WatchInstallBridge.setUp(", "WatchInstallBridge.pair(", "WatchInstallBridge.install(", "WatchInstallBridge.forget(", "WatchInstallBridge.setAutoUpdate(")) {
+        for (call in listOf("WatchInstallBridge.setUp(", "WatchInstallBridge.pair(", "WatchInstallBridge.install(", "WatchInstallBridge.forget(")) {
             val hits = lines.filter { it.contains(call) }
             assertTrue(call, hits.isNotEmpty())
             for (l in hits) assertTrue("$call is behind guarded: $l", l.contains("guarded {"))
