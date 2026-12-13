@@ -69,7 +69,21 @@ object ScreenPlan {
     )
 
     /**
+     * The width the top line must have at least: the mode word "נעול הכול" (the longest mode word, 9 characters) by the
+     * per-character ESTIMATE ([CHAR_EM]), never under [minButtonWidth]. With less the line could not even show the mode.
+     */
+    fun minLineWidth(fontScale: Float): Float = max(minButtonWidth(fontScale), 9 * LINE_SP * CHAR_EM * fontScale)
+
+    /** The step of the vertical search for the block's position, dp. */
+    const val SEARCH_STEP = 0.5f
+
+    /**
      * The plan for [n] buttons on a [width]×[height] dp screen ([round]: a circle of diameter min(width, height)).
+     *
+     * VERTICAL POSITION (lead's rule): the block (top line + rows) is placed so that the NARROWEST button is as wide as
+     * possible, subject to the top line still being at least [minLineWidth] wide and the [EDGE] margins. Searched in
+     * [SEARCH_STEP] steps over every allowed top; ties go to the position closest to the centred one. On a square screen
+     * every position is equal, so it stays centred.
      */
     fun plan(n: Int, width: Float, height: Float, round: Boolean, fontScale: Float): Plan {
         val r = rows(n)
@@ -77,7 +91,6 @@ object ScreenPlan {
         val lineH = lineHeight(fontScale)
         val total = lineH + (if (r.isEmpty()) 0f else GAP + r.size * rowH + (r.size - 1) * GAP)
         val d = if (round) minOf(width, height) else height
-        val top = (height - total) / 2f
         fun usable(y0: Float, y1: Float): Float {
             if (!round) return width - 2 * INSET
             val radius = d / 2f
@@ -86,13 +99,36 @@ object ScreenPlan {
             if (far >= radius) return 0f
             return 2f * sqrt(radius * radius - far * far) - 2 * INSET
         }
-        val lineW = usable(top, top + lineH)
-        var y = top + lineH + GAP
-        val widths = r.map { usable(y, y + rowH).also { y += rowH + GAP } }
-        val per = r.zip(widths).map { (k, w) -> (w - (k - 1) * GAP) / k }
-        val fits = r.isNotEmpty() && total <= d - 2 * EDGE && top >= EDGE &&
-            per.all { it >= minButtonWidth(fontScale) } && lineW >= minButtonWidth(fontScale)
-        return Plan(r, rowH, lineH, top, widths, per, lineW, fits)
+        fun layoutAt(top: Float): Triple<Float, List<Float>, List<Float>> {
+            val lineW = usable(top, top + lineH)
+            var y = top + lineH + GAP
+            val widths = r.map { usable(y, y + rowH).also { y += rowH + GAP } }
+            val per = r.zip(widths).map { (k, w) -> (w - (k - 1) * GAP) / k }
+            return Triple(lineW, widths, per)
+        }
+        val centred = (height - total) / 2f
+        val lo = (height - d) / 2f + EDGE
+        val hi = (height + d) / 2f - EDGE - total
+        val minBtn = minButtonWidth(fontScale)
+        val minLine = minLineWidth(fontScale)
+        var bestTop = centred
+        var bestMin = -1f
+        if (r.isNotEmpty() && hi >= lo) {
+            var t = lo
+            while (t <= hi + 1e-3f) {
+                val (lineW, _, per) = layoutAt(t)
+                val narrow = per.minOrNull() ?: 0f
+                if (lineW >= minLine && narrow >= minBtn) {
+                    val better = narrow > bestMin + 1e-3f ||
+                        (abs(narrow - bestMin) <= 1e-3f && abs(t - centred) < abs(bestTop - centred))
+                    if (better) { bestMin = narrow; bestTop = t }
+                }
+                t += SEARCH_STEP
+            }
+        }
+        val (lineW, widths, per) = layoutAt(bestTop)
+        val fits = r.isNotEmpty() && bestMin > 0f && total <= d - 2 * EDGE && bestTop >= EDGE
+        return Plan(r, rowH, lineH, bestTop, widths, per, lineW, fits)
     }
 
     /**
@@ -118,4 +154,10 @@ object ScreenPlan {
 
     /** How long the full message stays before the buttons come back by themselves (a tap anywhere dismisses it earlier). */
     const val MESSAGE_MS = 6_000L
+
+    /** How long "נשלח" stays on the top line before it goes back to the mode in force (by then the new mode from the reply). */
+    const val SENT_MS = 2_000L
+
+    /** Does the outcome need clearing after a while? SENT after [SENT_MS], every other outcome after [MESSAGE_MS]. */
+    fun clearAfterMs(outcome: String): Long = if (outcome == "SENT") SENT_MS else MESSAGE_MS
 }

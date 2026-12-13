@@ -96,7 +96,7 @@ private fun Screen() {
 @Composable
 internal fun ScreenContent(
     loaded: Boolean, state: Wire.State?, now: String?, sending: Boolean, last: PhoneLink.Outcome?, onTap: (String) -> Unit,
-    /** Called when the parent dismisses a full outcome message (tap anywhere, or after ScreenPlan.MESSAGE_MS). */
+    /** Called to clear the last outcome: a tap on a full message, or by itself (ScreenPlan.clearAfterMs). */
     onDismiss: () -> Unit = {},
 ) {
     val tap = onTap
@@ -106,8 +106,10 @@ internal fun ScreenContent(
     val marked = TilePick.marked(now)
     // A failure (anything but SENT) is shown WHOLE, over the screen, never cut: the parent must read why it was not sent.
     val fullMessage = o != null && !sending && ScreenPlan.outcomeAsMessage(o.name)
+    // Every outcome goes away by itself: "נשלח" after ScreenPlan.SENT_MS (the line then shows the new mode in force),
+    // a full message after ScreenPlan.MESSAGE_MS (or earlier on a tap).
+    if (o != null && !sending) LaunchedEffect(o) { kotlinx.coroutines.delay(ScreenPlan.clearAfterMs(o.name)); onDismiss() }
     if (fullMessage) {
-        LaunchedEffect(o) { kotlinx.coroutines.delay(ScreenPlan.MESSAGE_MS); onDismiss() }
         Box(Modifier.fillMaxSize().clickable(onClick = onDismiss).padding(28.dp), contentAlignment = Alignment.Center) {
             Text(stringResource(PhoneLink.outcomeWords(o!!)), color = MaterialTheme.colors.error, fontSize = (ScreenPlan.LINE_SP + 1).sp,
                 textAlign = TextAlign.Center)

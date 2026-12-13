@@ -88,7 +88,7 @@ class ScreenPlanTest {
         val full = "עכשיו: נעול הכול"   // 16 characters
         val word = "נעול הכול"          // 9 characters
         val small5 = ScreenPlan.plan(5, 192f, 192f, true, 1f)
-        assertEquals("5 buttons on 192dp: the narrow top chord takes the word alone", word, ScreenPlan.topLine(full, word, small5.lineWidth, 1f))
+        assertEquals("5 buttons on 192dp: the top chord takes the word alone", word, ScreenPlan.topLine(full, word, small5.lineWidth, 1f))
         assertTrue("and the word fits there (estimate)", ScreenPlan.lineFits(word, small5.lineWidth, 1f))
         val big3 = ScreenPlan.plan(3, 225f, 225f, true, 1f)
         assertEquals("plenty of room: the full line", full, ScreenPlan.topLine(full, word, big3.lineWidth, 1f))
@@ -101,11 +101,64 @@ class ScreenPlanTest {
         for (o in listOf("WAITING", "FAILED", "NEEDS_APP", "OFF", "UNREACHABLE", "KID_OLD")) assertTrue(o, ScreenPlan.outcomeAsMessage(o))
         for (o in PhoneLink.Outcome.entries) assertEquals(o.name, o != PhoneLink.Outcome.SENT, ScreenPlan.outcomeAsMessage(o.name))
         assertEquals(6_000L, ScreenPlan.MESSAGE_MS)
+        // "נשלח" goes back to the mode in force after 2 s; a failure message after 6 s
+        assertEquals(2_000L, ScreenPlan.clearAfterMs("SENT"))
+        for (o in PhoneLink.Outcome.entries.filter { it != PhoneLink.Outcome.SENT }) assertEquals(o.name, 6_000L, ScreenPlan.clearAfterMs(o.name))
     }
 
     @Test fun theLongFailureTextsWouldNotFitTheTopLineWhichIsWhyTheyAreAMessage() {
         val small5 = ScreenPlan.plan(5, 192f, 192f, true, 1f)
         for (t in listOf("ממתין לטלפון של הילד", "הטלפון לא זמין. לא נשלח", "צריך לפתוח את האפליקציה בטלפון", "דרושה גרסה חדשה של אפליקציית הילד"))
             assertFalse(t, ScreenPlan.lineFits(t, small5.lineWidth, 1f))
+    }
+
+    // ---- vertical position: the narrowest button as wide as possible
+
+    @Test fun fourButtonsOn192GetAbout72dpEach() {
+        val p = ScreenPlan.plan(4, 192f, 192f, true, 1f)
+        assertTrue(p.fits)
+        for (w in p.buttonWidths) assertTrue("button width $w", w >= 72f)
+        assertTrue("the top line keeps room for the mode word: ${p.lineWidth}", p.lineWidth >= ScreenPlan.minLineWidth(1f))
+        // the two rows straddle the middle: equal widths
+        assertEquals(p.buttonWidths[0], p.buttonWidths[1], 1f)
+    }
+
+    @Test fun thePositionIsNeverWorseThanCentredForTheNarrowestButton() {
+        for (d in listOf(192f, 225f)) for (n in 1..Wire.MAX_BUTTONS) for (fs in listOf(1f, 1.15f, 1.3f)) {
+            val p = ScreenPlan.plan(n, d, d, true, fs)
+            if (!p.fits) continue
+            // recompute the centred layout's narrowest button with the same formulas
+            val rowH = p.rowHeight; val lineH = p.lineHeight
+            val total = lineH + ScreenPlan.GAP + p.rows.size * rowH + (p.rows.size - 1) * ScreenPlan.GAP
+            val top = (d - total) / 2f
+            val r = d / 2f
+            var y = top + lineH + ScreenPlan.GAP
+            val centredMin = p.rows.map { k ->
+                val far = maxOf(abs(y - r), abs(y + rowH - r)); y += rowH + ScreenPlan.GAP
+                (2 * sqrt(r * r - far * far) - 2 * ScreenPlan.INSET - (k - 1) * ScreenPlan.GAP) / k
+            }.min()
+            val lineCentred = run { val far = maxOf(abs(top - r), abs(top + lineH - r)); 2 * sqrt(r * r - far * far) - 2 * ScreenPlan.INSET }
+            if (lineCentred >= ScreenPlan.minLineWidth(fs)) assertTrue("$n@$d fs=$fs", p.buttonWidths.min() >= centredMin - 0.01f)
+            assertTrue("$n@$d fs=$fs line ${p.lineWidth}", p.lineWidth >= ScreenPlan.minLineWidth(fs))
+            assertTrue(p.top >= ScreenPlan.EDGE - 0.01f)
+            assertTrue(p.top + total <= d - ScreenPlan.EDGE + 0.01f)
+        }
+    }
+
+    @Test fun nothingReachesTheRoundEdgeAtAnyFontScale() {
+        for (d in listOf(192f, 225f)) for (fs in listOf(1f, 1.15f, 1.3f)) for (n in 1..Wire.MAX_BUTTONS) {
+            val p = ScreenPlan.plan(n, d, d, true, fs)
+            if (!p.fits) continue
+            val r = d / 2f
+            // the top line's box
+            val lx = p.lineWidth / 2f
+            for (yy in listOf(p.top, p.top + p.lineHeight)) assertTrue("$n@$d fs=$fs line", sqrt(lx * lx + (yy - r) * (yy - r)) <= r + 0.01f)
+            var y = p.top + p.lineHeight + ScreenPlan.GAP
+            p.rows.forEachIndexed { i, k ->
+                val x = (k * p.buttonWidths[i] + (k - 1) * ScreenPlan.GAP) / 2f
+                for (yy in listOf(y, y + p.rowHeight)) assertTrue("$n@$d fs=$fs row $i", sqrt(x * x + (yy - r) * (yy - r)) <= r + 0.01f)
+                y += p.rowHeight + ScreenPlan.GAP
+            }
+        }
     }
 }
