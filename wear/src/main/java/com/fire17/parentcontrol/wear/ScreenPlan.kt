@@ -1,0 +1,97 @@
+package com.fire17.parentcontrol.wear
+
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.sqrt
+
+/**
+ * How the watch's one screen places 1 to [Wire.MAX_BUTTONS] buttons with NO scrolling (owner, 2026-12-13: "I expected
+ * to see the buttons right away"). Pure, tested (ScreenPlanTest); MainActivity draws exactly what [plan] returns.
+ *
+ * Layout, top to bottom, centred vertically: one short text line (the mode in force, or the last tap's outcome), then
+ * the button rows from [rows]. On a ROUND screen every row's usable width is the circle's chord at the row's edge
+ * farthest from the centre (minus a small inset), so nothing is clipped by the curve. If a row cannot give each of its
+ * buttons [minButtonWidth], or the whole stack is taller than the screen, [Plan.fits] is false and the screen falls back
+ * to the scrolling list rather than clipping (large font scales).
+ *
+ * Sizes are dp; text sizes scale with the font scale (sp), so heights and widths that hold text scale with it too.
+ */
+object ScreenPlan {
+    /** Label text: 12sp, at most two lines (e.g. "לנעול עד הבוקר"). */
+    const val LABEL_SP = 12f
+    /** The top line: 13sp, one line. */
+    const val LINE_SP = 13f
+    const val GAP = 4f
+    /** Kept free at the top and bottom of the screen. */
+    const val EDGE = 4f
+    /** Kept free between a button and the curve, on each side. */
+    const val INSET = 2f
+    const val MIN_TARGET = 48f
+
+    /**
+     * Buttons per row, top row first. The widest rows are in the middle of a round screen and the top line sits above
+     * the first row, so a lone button goes LAST (the narrow bottom), pairs go higher up:
+     * 1 → [1], 2 → [1,1] (two wide buttons), 3 → [2,1], 4 → [2,2], 5 → [2,2,1].
+     */
+    fun rows(n: Int): List<Int> = when (n.coerceIn(0, Wire.MAX_BUTTONS)) {
+        0 -> emptyList()
+        1 -> listOf(1)
+        2 -> listOf(1, 1)
+        3 -> listOf(2, 1)
+        4 -> listOf(2, 2)
+        else -> listOf(2, 2, 1)
+    }
+
+    /** Height of a button row: room for two label lines at this font scale, never under [MIN_TARGET]; a bit taller when there are few rows. */
+    fun rowHeight(rowCount: Int, fontScale: Float): Float {
+        val twoLines = 2 * LABEL_SP * 1.25f * fontScale + 8f
+        return max(if (rowCount <= 2) 56f else MIN_TARGET, twoLines)
+    }
+
+    /** One line of the top text at this font scale. */
+    fun lineHeight(fontScale: Float): Float = LINE_SP * 1.3f * fontScale
+
+    /** The narrowest width a button may get: [MIN_TARGET], or wide enough for a two-line label word at this font scale. */
+    fun minButtonWidth(fontScale: Float): Float = max(MIN_TARGET, 60f * fontScale)
+
+    data class Plan(
+        val rows: List<Int>,
+        val rowHeight: Float,
+        val lineHeight: Float,
+        /** Top of the content block (the top line), from the screen's top. */
+        val top: Float,
+        /** Each row's usable width (the chord on a round screen), top row first. */
+        val rowWidths: List<Float>,
+        /** The width each button of a row gets. */
+        val buttonWidths: List<Float>,
+        val lineWidth: Float,
+        val fits: Boolean,
+    )
+
+    /**
+     * The plan for [n] buttons on a [width]×[height] dp screen ([round]: a circle of diameter min(width, height)).
+     */
+    fun plan(n: Int, width: Float, height: Float, round: Boolean, fontScale: Float): Plan {
+        val r = rows(n)
+        val rowH = rowHeight(r.size, fontScale)
+        val lineH = lineHeight(fontScale)
+        val total = lineH + (if (r.isEmpty()) 0f else GAP + r.size * rowH + (r.size - 1) * GAP)
+        val d = if (round) minOf(width, height) else height
+        val top = (height - total) / 2f
+        fun usable(y0: Float, y1: Float): Float {
+            if (!round) return width - 2 * INSET
+            val radius = d / 2f
+            val cy = height / 2f
+            val far = max(abs(y0 - cy), abs(y1 - cy))
+            if (far >= radius) return 0f
+            return 2f * sqrt(radius * radius - far * far) - 2 * INSET
+        }
+        val lineW = usable(top, top + lineH)
+        var y = top + lineH + GAP
+        val widths = r.map { usable(y, y + rowH).also { y += rowH + GAP } }
+        val per = r.zip(widths).map { (k, w) -> (w - (k - 1) * GAP) / k }
+        val fits = r.isNotEmpty() && total <= d - 2 * EDGE && top >= EDGE &&
+            per.all { it >= minButtonWidth(fontScale) } && lineW >= minButtonWidth(fontScale)
+        return Plan(r, rowH, lineH, top, widths, per, lineW, fits)
+    }
+}

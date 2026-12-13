@@ -26,8 +26,8 @@ android {
         applicationId = "com.fire17.parentcontrol.parent.next"
         minSdk = 30
         targetSdk = 35
-        versionName = "0.3.0-next"
-        versionCode = 3
+        versionName = "0.4.0-next"
+        versionCode = 4
     }
 
     compileOptions {

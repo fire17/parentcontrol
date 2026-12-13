@@ -3,10 +3,23 @@ package com.fire17.parentcontrol.wear
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,22 +27,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
-import androidx.wear.compose.material.Chip
-import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import kotlinx.coroutines.launch
 
 /**
- * The watch's one screen: the mode in force on top, then the chosen buttons (large, one tap each), then
- * the outcome of the last tap. No child name anywhere. A tap sends at once (no confirm: the parent chose
+ * The watch's one screen: one short line on top (the mode in force, or the last tap's outcome), then ALL the chosen
+ * buttons at once, no scrolling (ScreenPlan places 1–5 buttons in rows inside the round screen; only a very large font
+ * size falls back to a scrolling list, never clipping). No child name anywhere. A tap sends at once (no confirm: the parent chose
  * one-tap on the phone, behind the app lock, after reading the warning); while one tap is sending the
  * buttons wait. Nothing is queued: the phone answers now or the watch says it was not reached.
  */
@@ -54,55 +74,97 @@ private fun Screen() {
         now = state?.now
         loaded = true
     }
-    val list = rememberScalingLazyListState()
-    ScalingLazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 24.dp)) {
-        item {
-            Text(
-                stringResource(R.string.w_now, stringResource(PhoneLink.nowWords(now))),
-                style = MaterialTheme.typography.title3, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-            )
+    val tap: (String) -> Unit = tap@{ a ->
+        if (sending) return@tap
+        sending = true
+        last = null
+        scope.launch {
+            val r = PhoneLink.tap(ctx, a)
+            last = r.outcome
+            if (r.now != null) now = r.now
+            if (r.outcome == PhoneLink.Outcome.OFF) state = Wire.State(false, emptyList(), "-")
+            sending = false
+            TileUpdate.request(ctx)
         }
-        val s = state
+    }
+    // The one short line on top: the mode in force, or (while it matters) "sending…" / the last tap's outcome.
+    val o = last
+    val line = when {
+        sending -> stringResource(R.string.w_sending)
+        o != null -> stringResource(PhoneLink.outcomeWords(o))
+        else -> stringResource(R.string.w_now, stringResource(PhoneLink.nowWords(now)))
+    }
+    val lineColor = if (o != null && o != PhoneLink.Outcome.SENT && !sending) MaterialTheme.colors.error else MaterialTheme.colors.onBackground
+    val s = state
+    val buttons = if (loaded && s != null && s.on) s.buttons else emptyList()
+    val marked = TilePick.marked(now)
+
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val round = LocalConfiguration.current.isScreenRound
+        val fontScale = LocalDensity.current.fontScale
+        val plan = ScreenPlan.plan(buttons.size, maxWidth.value, maxHeight.value, round, fontScale)
         when {
-            !loaded -> item { Text(stringResource(R.string.w_loading), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+            !loaded -> Message(stringResource(R.string.w_loading))
             // No state item at all (the phone never had one-tap on, or never reached this watch) = off.
-            s == null || !s.on -> item {
-                Text(stringResource(R.string.w_out_off), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            s == null || !s.on -> Message(if (o != null) line else stringResource(R.string.w_out_off))
+            plan.fits -> Column(Modifier.padding(top = plan.top.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(line, color = lineColor, fontSize = ScreenPlan.LINE_SP.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center, modifier = Modifier.width(plan.lineWidth.dp).height(plan.lineHeight.dp))
+                var i = 0
+                plan.rows.forEachIndexed { r, count ->
+                    Spacer(Modifier.height(ScreenPlan.GAP.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(ScreenPlan.GAP.dp)) {
+                        repeat(count) {
+                            val a = buttons[i++]
+                            ActionButton(a, marked = a == marked, enabled = !sending, onClick = { tap(a) },
+                                modifier = Modifier.width(plan.buttonWidths[r].dp).height(plan.rowHeight.dp))
+                        }
+                    }
+                }
             }
-            else -> {
-                val buttons = s.buttons
+            // Does not fit (a very large font size on a small watch): scroll rather than clip anything.
+            else -> ScalingLazyColumn(Modifier.fillMaxSize(), state = rememberScalingLazyListState(),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 24.dp)) {
+                item { Text(line, color = lineColor, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
                 for (a in buttons) item {
-                    Chip(
-                        label = { Text(stringResource(PhoneLink.label(a)), style = MaterialTheme.typography.title3) },
-                        onClick = click@{
-                            if (sending) return@click
-                            sending = true
-                            last = null
-                            scope.launch {
-                                val r = PhoneLink.tap(ctx, a)
-                                last = r.outcome
-                                if (r.now != null) now = r.now
-                                if (r.outcome == PhoneLink.Outcome.OFF) state = Wire.State(false, emptyList(), "-")
-                                sending = false
-                                TileUpdate.request(ctx)
-                            }
-                        },
-                        enabled = !sending,
-                        colors = if (a == "LOCK_ALL" || a == "LOCK_MORNING") ChipDefaults.primaryChipColors() else ChipDefaults.secondaryChipColors(),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
-                    )
+                    ActionButton(a, marked = a == marked, enabled = !sending, onClick = { tap(a) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp))
                 }
             }
         }
-        item {
-            val o = last
-            val words = when {
-                sending -> stringResource(R.string.w_sending)
-                o != null -> stringResource(PhoneLink.outcomeWords(o))
-                else -> null
-            }
-            if (words != null) Text(words, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-                color = if (o == PhoneLink.Outcome.SENT || sending) MaterialTheme.colors.onBackground else MaterialTheme.colors.error)
-        }
+    }
+}
+
+/** A centred message on an otherwise empty screen (loading, one-tap off). */
+@Composable
+private fun Message(text: String) {
+    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        Text(text, textAlign = TextAlign.Center, fontSize = ScreenPlan.LINE_SP.sp)
+    }
+}
+
+/**
+ * One action button: a rounded pill, label up to two lines (never cut to one), at least 48dp each way (ScreenPlan).
+ * Lock actions use the primary colour; the mode in force is marked with a ring, as the mode tile marks it.
+ */
+@Composable
+private fun ActionButton(action: String, marked: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val c = MaterialTheme.colors
+    val strong = action == "LOCK_ALL" || action == "LOCK_MORNING"
+    val bg = if (strong) c.primary else c.surface
+    val fg = if (strong) c.onPrimary else c.onSurface
+    val shape = RoundedCornerShape(50)
+    val label = stringResource(PhoneLink.label(action))
+    Box(
+        modifier
+            .clip(shape)
+            .background(bg.copy(alpha = if (enabled) 1f else 0.5f))
+            .then(if (marked) Modifier.border(2.dp, c.primary, shape) else Modifier)
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, color = fg, fontSize = ScreenPlan.LABEL_SP.sp, lineHeight = (ScreenPlan.LABEL_SP * 1.2f).sp, maxLines = 2,
+            textAlign = TextAlign.Center, fontWeight = if (marked) FontWeight.Bold else FontWeight.Normal)
     }
 }
