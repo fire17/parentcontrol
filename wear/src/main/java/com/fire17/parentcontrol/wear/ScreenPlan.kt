@@ -74,16 +74,21 @@ object ScreenPlan {
      */
     fun minLineWidth(fontScale: Float): Float = max(minButtonWidth(fontScale), 9 * LINE_SP * CHAR_EM * fontScale)
 
+    /** A button this wide is comfortable: once every button can have it, the block stays as close to centred as possible. */
+    const val COMFORT = 76f
+
+    fun comfortWidth(fontScale: Float): Float = COMFORT * fontScale
+
     /** The step of the vertical search for the block's position, dp. */
     const val SEARCH_STEP = 0.5f
 
     /**
      * The plan for [n] buttons on a [width]×[height] dp screen ([round]: a circle of diameter min(width, height)).
      *
-     * VERTICAL POSITION (lead's rule): the block (top line + rows) is placed so that the NARROWEST button is as wide as
-     * possible, subject to the top line still being at least [minLineWidth] wide and the [EDGE] margins. Searched in
-     * [SEARCH_STEP] steps over every allowed top; ties go to the position closest to the centred one. On a square screen
-     * every position is equal, so it stays centred.
+     * VERTICAL POSITION (lead's rule): over every allowed top (top line at least [minLineWidth], every button at least
+     * [minButtonWidth], [EDGE] margins; [SEARCH_STEP] steps): if some give every button [comfortWidth], take the one
+     * closest to centred among them; otherwise maximise the NARROWEST button (ties: closest to centred). On a square
+     * screen every position is equal, so it stays centred.
      */
     fun plan(n: Int, width: Float, height: Float, round: Boolean, fontScale: Float): Plan {
         val r = rows(n)
@@ -111,21 +116,24 @@ object ScreenPlan {
         val hi = (height + d) / 2f - EDGE - total
         val minBtn = minButtonWidth(fontScale)
         val minLine = minLineWidth(fontScale)
-        var bestTop = centred
-        var bestMin = -1f
+        // Every allowed position (top line wide enough, every button at least minBtn), with its narrowest button.
+        val allowed = ArrayList<Pair<Float, Float>>()
         if (r.isNotEmpty() && hi >= lo) {
             var t = lo
             while (t <= hi + 1e-3f) {
                 val (lineW, _, per) = layoutAt(t)
                 val narrow = per.minOrNull() ?: 0f
-                if (lineW >= minLine && narrow >= minBtn) {
-                    val better = narrow > bestMin + 1e-3f ||
-                        (abs(narrow - bestMin) <= 1e-3f && abs(t - centred) < abs(bestTop - centred))
-                    if (better) { bestMin = narrow; bestTop = t }
-                }
+                if (lineW >= minLine && narrow >= minBtn) allowed += t to narrow
                 t += SEARCH_STEP
             }
         }
+        // If some positions give every button the comfortable width: the one closest to centred among them.
+        // Otherwise: the widest narrowest button (ties: closest to centred).
+        val comfy = allowed.filter { it.second >= comfortWidth(fontScale) }
+        val chosen = if (comfy.isNotEmpty()) comfy.minByOrNull { abs(it.first - centred) }
+        else allowed.maxWithOrNull(compareBy<Pair<Float, Float>>({ it.second }, { -abs(it.first - centred) }))
+        val bestTop = chosen?.first ?: centred
+        val bestMin = chosen?.second ?: -1f
         val (lineW, widths, per) = layoutAt(bestTop)
         val fits = r.isNotEmpty() && bestMin > 0f && total <= d - 2 * EDGE && bestTop >= EDGE
         return Plan(r, rowH, lineH, bestTop, widths, per, lineW, fits)

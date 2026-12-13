@@ -188,7 +188,7 @@ private fun ActionButton(action: String, marked: Boolean, enabled: Boolean, onCl
             .background(bg.copy(alpha = if (enabled) 1f else 0.5f))
             .then(if (marked) Modifier.border(2.dp, c.primary, shape) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+            .padding(horizontal = 3.dp, vertical = 2.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, color = fg, fontSize = ScreenPlan.LABEL_SP.sp, lineHeight = (ScreenPlan.LABEL_SP * 1.2f).sp, maxLines = 2,

@@ -123,6 +123,20 @@ class ScreenPlanTest {
         assertEquals(p.buttonWidths[0], p.buttonWidths[1], 1f)
     }
 
+    @Test fun onceButtonsAreComfortableTheBlockStaysCentred() {
+        assertEquals(76f, ScreenPlan.COMFORT, 0f)
+        // 3 buttons on 225dp: plenty of room → back to the centred position (not pushed low)
+        val big3 = ScreenPlan.plan(3, 225f, 225f, true, 1f)
+        val total3 = big3.lineHeight + ScreenPlan.GAP + 2 * big3.rowHeight + ScreenPlan.GAP
+        assertEquals((225f - total3) / 2f, big3.top, ScreenPlan.SEARCH_STEP)
+        assertTrue(big3.buttonWidths.min() >= ScreenPlan.comfortWidth(1f))
+        // 4 buttons on 192dp cannot reach the comfortable width → still the widest narrowest (symmetric rows, ~72dp)
+        val small4 = ScreenPlan.plan(4, 192f, 192f, true, 1f)
+        assertTrue(small4.buttonWidths.min() < ScreenPlan.comfortWidth(1f))
+        assertTrue(small4.buttonWidths.min() >= 72f)
+        assertEquals(small4.buttonWidths[0], small4.buttonWidths[1], 1f)
+    }
+
     @Test fun thePositionIsNeverWorseThanCentredForTheNarrowestButton() {
         for (d in listOf(192f, 225f)) for (n in 1..Wire.MAX_BUTTONS) for (fs in listOf(1f, 1.15f, 1.3f)) {
             val p = ScreenPlan.plan(n, d, d, true, fs)
@@ -138,7 +152,9 @@ class ScreenPlanTest {
                 (2 * sqrt(r * r - far * far) - 2 * ScreenPlan.INSET - (k - 1) * ScreenPlan.GAP) / k
             }.min()
             val lineCentred = run { val far = maxOf(abs(top - r), abs(top + lineH - r)); 2 * sqrt(r * r - far * far) - 2 * ScreenPlan.INSET }
-            if (lineCentred >= ScreenPlan.minLineWidth(fs)) assertTrue("$n@$d fs=$fs", p.buttonWidths.min() >= centredMin - 0.01f)
+            // either comfortable everywhere it matters, or never narrower than the centred layout
+            if (lineCentred >= ScreenPlan.minLineWidth(fs)) assertTrue("$n@$d fs=$fs",
+                p.buttonWidths.min() >= minOf(centredMin, ScreenPlan.comfortWidth(fs)) - 0.01f)
             assertTrue("$n@$d fs=$fs line ${p.lineWidth}", p.lineWidth >= ScreenPlan.minLineWidth(fs))
             assertTrue(p.top >= ScreenPlan.EDGE - 0.01f)
             assertTrue(p.top + total <= d - ScreenPlan.EDGE + 0.01f)
