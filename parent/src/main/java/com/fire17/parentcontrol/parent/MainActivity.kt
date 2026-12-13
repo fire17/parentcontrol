@@ -78,6 +78,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         locked = lock.policy.isLocked
         parentApp.controller.retrySave()
+        // Automatic watch update (v2 only; nothing without -Pnext): WatchInstallGate + WatchAutoUpdate decide, quietly.
+        com.fire17.parentcontrol.parent.wear.WatchInstallBridge.appForeground(this)
     }
 
     override fun onStop() {

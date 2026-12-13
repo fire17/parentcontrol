@@ -18,6 +18,7 @@ import com.fire17.parentcontrol.parent.logic.WatchInstall.State
 import com.fire17.parentcontrol.parent.logic.WatchInstall.Step
 import com.fire17.parentcontrol.parent.logic.WatchInstallFlow
 import com.fire17.parentcontrol.parent.logic.WatchInstallGate
+import com.fire17.parentcontrol.parent.logic.WatchAutoUpdate
 import com.fire17.parentcontrol.parent.logic.WatchFinder
 import com.fire17.parentcontrol.parent.logic.Diag
 import com.fire17.parentcontrol.parent.wear.WatchInstallBridge
@@ -37,8 +38,9 @@ import kotlin.coroutines.resume
 
 /*
  * -Pnext only: "Install on the watch". Installs / updates the carried watch.apk on the paired watch over wireless
- * debugging, ONLY when the parent presses the button on the watch page. Nothing runs in the background, nothing runs
- * when the app is opened (the first delivery has no auto-update).
+ * debugging, when the parent presses the button on the watch page, or AUTOMATICALLY when the parent app comes to the
+ * foreground (WatchAutoUpdate: switch on by default, one try per app start and per 6 hours per carried version, quiet).
+ * Nothing ever runs in the background: no service, no job.
  *
  * NOTHING runs until the parent presses "Set up" on the watch page the first time (WatchInstallGate, tested): before
  * that, starting this object only sets WatchInstallBridge.impl; no file is written, no key is made, no network search
@@ -61,6 +63,10 @@ object WatchInstaller : WatchInstallBridge.Impl {
     private const val SEEN = "watchinstall.seen"
     /** The IPv4 address the pairing connected to: the paired watch is accepted at that address even if names differ. */
     private const val HOST = "watchinstall.host"
+    /** Automatic update: the switch ("off" = off; nothing stored = ON), the last attempt "<ms>|<carried code>", its result. */
+    private const val AUTO = "watchinstall.auto"
+    private const val AUTO_TRY = "watchinstall.autotry"
+    private const val AUTO_LAST = "watchinstall.autolast"
     private const val PAIRING_TYPE = "_adb-tls-pairing._tcp"
     private const val CONNECT_TYPE = "_adb-tls-connect._tcp"
     private const val SEARCH_MS = 20_000L
@@ -76,6 +82,9 @@ object WatchInstaller : WatchInstallBridge.Impl {
     override val pairingSeen: StateFlow<String?> get() = _pairingSeen
 
     private var pairingSearch: NsdManager.DiscoveryListener? = null
+    /** An automatic attempt already ran in this process (one per app start). */
+    @Volatile private var autoTriedThisStart = false
+    private val autoSkipsLogged: MutableSet<WatchAutoUpdate.Skip> = java.util.Collections.synchronizedSet(mutableSetOf())
 
     /** From NextHooks at app start: only makes the installer reachable and reads which state the files say. */
     fun start(app: ParentApp) {
@@ -199,7 +208,40 @@ object WatchInstaller : WatchInstallBridge.Impl {
         val manual = manualAddress?.takeIf { it.isNotBlank() }?.let { WatchInstall.parseAddress(it) }
         runStarted(ctx)
         DiagLog.add(Diag.Event.Step(Step.SEARCHING_WATCH.name, 0))
-        scope.launch { runInstall(ctx, manual) }
+        scope.launch { runInstall(ctx, manual, auto = null) }
+    }
+
+    override fun autoUpdate(ctx: Context): Boolean = WatchAutoUpdate.switchFrom(read(ctx, AUTO))
+    override fun setAutoUpdate(ctx: Context, on: Boolean): Boolean = write(ctx, AUTO, if (on) "on" else "off")
+    override fun autoLast(ctx: Context): WatchAutoUpdate.Last? = WatchAutoUpdate.decode(read(ctx, AUTO_LAST))
+
+    override fun appForeground(ctx: Context) {
+        // Cheap first: the gate (set-up, pairing, a carried file) before anything else; nothing at all otherwise.
+        if (gate(ctx, WatchInstallGate.Event.APP_FOREGROUND) != WatchInstallGate.Do.AUTO_CHECK) return
+        val carried = carried(ctx)
+        val tried = read(ctx, AUTO_TRY)?.split('|')
+        val d = WatchAutoUpdate.decide(
+            supported = supported(), setUp = read(ctx, SETUP) == "1", paired = paired(ctx), switchOn = autoUpdate(ctx),
+            busy = WatchInstall.busy(_state.value), carried = carried?.versionCode, lastSeen = lastSeenCode(ctx),
+            lastAttemptAt = tried?.getOrNull(0)?.toLongOrNull(), lastAttemptCode = tried?.getOrNull(1)?.toLongOrNull(),
+            triedThisStart = autoTriedThisStart, now = System.currentTimeMillis(),
+        )
+        if (d is WatchAutoUpdate.Decision.No) {
+            // Recorded once per reason per app start, so returning to the app many times does not push the useful lines
+            // out of the 100-line ring; "already current" and "already tried this start" are not worth a line at all.
+            if (d.why !in setOf(WatchAutoUpdate.Skip.SAME_VERSION, WatchAutoUpdate.Skip.ALREADY_THIS_START) && autoSkipsLogged.add(d.why))
+                DiagLog.add(Diag.Event.AutoUpdate("skipped", d.why.name, carried?.versionCode, lastSeenCode(ctx)))
+            return
+        }
+        autoTriedThisStart = true
+        write(ctx, AUTO_TRY, "${System.currentTimeMillis()}|${carried?.versionCode}")
+        val before = _state.value
+        event(Event.InstallStarted)
+        if (_state.value != State.Searching) return
+        runStarted(ctx)
+        DiagLog.add(Diag.Event.AutoUpdate("started", null, carried?.versionCode, lastSeenCode(ctx)))
+        step(Step.SEARCHING_WATCH)
+        scope.launch { runInstall(ctx, null, auto = before) }
     }
 
     override fun forget(ctx: Context) {
@@ -208,13 +250,19 @@ object WatchInstaller : WatchInstallBridge.Impl {
         write(ctx, GUID, null)
         write(ctx, HOST, null)
         write(ctx, SEEN, null)
+        write(ctx, AUTO_TRY, null)
+        write(ctx, AUTO_LAST, null)
         event(Event.Forget)
         if (read(ctx, SETUP) == "1") startPairingSearch(ctx)
     }
 
     // ---- the install run (on the worker thread; state is already Searching)
 
-    private suspend fun runInstall(ctx: Context, manual: Pair<String, Int>?) {
+    /** [auto] = the state before an AUTOMATIC attempt (null = the parent pressed the button). */
+    private var autoBefore: State? = null
+
+    private suspend fun runInstall(ctx: Context, manual: Pair<String, Int>?, auto: State? = null) {
+        autoBefore = auto
         val carried = carried(ctx) ?: run { fail(ctx, Reason.NOTHING_CARRIED, null); return }
         val key = AdbKey.load() ?: run { fail(ctx, Reason.KEY_REFUSED, "no key on this phone"); return }
         val guid = read(ctx, GUID)
@@ -263,6 +311,7 @@ object WatchInstaller : WatchInstallBridge.Impl {
                     onVersion = { v -> write(ctx, SEEN, v?.toString()) })
                 if (result is WatchInstallFlow.Result.Installed) write(ctx, SEEN, carried.versionCode.toString())
                 event(Event.Finished(result))
+                if (autoBefore != null) autoFinished(ctx, result, carried)
             }
         } catch (e: AdbFailure) {
             fail(ctx, e.reason, e.detail)
@@ -286,8 +335,40 @@ object WatchInstaller : WatchInstallBridge.Impl {
         return out
     }
 
+    /** An automatic attempt ended: the page's line, the diag record, and (on a failure) the page back as it was, quietly. */
+    private fun autoFinished(ctx: Context, result: WatchInstallFlow.Result, carried: WatchApp?) {
+        val now = System.currentTimeMillis()
+        val last = when (result) {
+            is WatchInstallFlow.Result.Installed -> WatchAutoUpdate.Last.Updated(result.versionName)
+            is WatchInstallFlow.Result.AlreadyCurrent -> WatchAutoUpdate.Last.Updated(result.versionName)
+            is WatchInstallFlow.Result.Failed ->
+                if (result.reason == Reason.WATCH_NOT_FOUND) WatchAutoUpdate.Last.NotFound(now) else WatchAutoUpdate.Last.Failed(now, result.reason.name)
+        }
+        write(ctx, AUTO_LAST, WatchAutoUpdate.encode(last))
+        val word = when (result) {
+            is WatchInstallFlow.Result.Installed -> "INSTALLED"
+            is WatchInstallFlow.Result.AlreadyCurrent -> "ALREADY_CURRENT"
+            is WatchInstallFlow.Result.Failed -> result.reason.name
+        }
+        DiagLog.add(Diag.Event.AutoUpdate("result", word, carried?.versionCode, lastSeenCode(ctx)))
+        val before = autoBefore
+        autoBefore = null
+        // Quiet: an automatic run never leaves its own page state (no error page, no "installed" banner): the page goes
+        // back to the paired view and shows the one "automatic update" line instead.
+        if (before != null) { _state.value = restored(ctx); _progress.value = null }
+    }
+
     /** A failed run: the step and the detail go to the page. The pairing is kept (the next press retries the connect). */
     private fun fail(ctx: Context, reason: Reason, detail: String?) {
+        if (autoBefore != null) {
+            // An automatic attempt: record and go back quietly (no error page, no pairing search, no notification).
+            val c = carried(ctx)
+            val s = _state.value
+            if (s == State.Connecting || s == State.Installing) event(Event.Finished(WatchInstallFlow.Result.Failed(reason, detail)))
+            else event(Event.Failed(reason, detail))
+            autoFinished(ctx, WatchInstallFlow.Result.Failed(reason, detail), c)
+            return
+        }
         if (reason == Reason.KEY_REFUSED) startPairingSearch(ctx) // the page offers pairing again next to the retry
         val s = _state.value
         if (s == State.Connecting || s == State.Installing) event(Event.Finished(WatchInstallFlow.Result.Failed(reason, detail)))

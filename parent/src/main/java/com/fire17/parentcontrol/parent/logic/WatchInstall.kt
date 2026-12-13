@@ -174,6 +174,8 @@ object WatchInstallGate {
         PAIR_PRESSED,
         /** The parent pressed "Install" / "Update". */
         INSTALL_PRESSED,
+        /** The parent app came to the foreground (MainActivity.onResume): a possible AUTOMATIC update (WatchAutoUpdate). */
+        APP_FOREGROUND,
     }
 
     enum class Do {
@@ -186,6 +188,8 @@ object WatchInstallGate {
         PAIR,
         /** Connect to the paired watch and install / update if the carried version is newer. */
         INSTALL,
+        /** Ask WatchAutoUpdate.decide (switch, versions, 6-hour gap, busy) whether to try an automatic update now. */
+        AUTO_CHECK,
     }
 
     /**
@@ -201,7 +205,84 @@ object WatchInstallGate {
             Event.PAGE_OPENED -> if (!paired) Do.SEARCH_PAIRING else Do.NOTHING
             Event.PAIR_PRESSED -> Do.PAIR
             Event.INSTALL_PRESSED -> if (paired && carriedCode != null) Do.INSTALL else Do.NOTHING
+            // Only after set-up AND pairing, and only with a carried file: the fine rules are WatchAutoUpdate's.
+            Event.APP_FOREGROUND -> if (paired && carriedCode != null) Do.AUTO_CHECK else Do.NOTHING
             Event.SETUP_PRESSED -> Do.NOTHING
+        }
+    }
+}
+
+/**
+ * AUTOMATIC UPDATE of the watch app (owner, 2026-12-12: "it is updated automatically on the watch"). Pure, tested
+ * (WatchAutoUpdateTest); WatchInstaller asks [decide] when the parent app comes to the foreground and does ONLY what it
+ * says: the same WatchInstallFlow, the same three fixed commands, the paired watch only. Nothing new on the wire.
+ * Never in the background (no service, no job), never before set-up and pairing, never while a manual run is busy.
+ *
+ * Honest limit: it can only work while the watch has wireless debugging on and is on the same Wi-Fi; the watch turns
+ * wireless debugging off when it leaves Wi-Fi. So "automatic" means "by itself, whenever that is on".
+ */
+object WatchAutoUpdate {
+    /** At most one automatic attempt per this long for the same carried version. */
+    const val MIN_GAP_MS = 6L * 60 * 60 * 1000
+
+    enum class Skip { UNSUPPORTED, NOT_SET_UP, NOT_PAIRED, SWITCH_OFF, NOTHING_CARRIED, SAME_VERSION, NEWER_ON_WATCH, TRIED_RECENTLY, ALREADY_THIS_START, BUSY }
+
+    sealed interface Decision {
+        data object Attempt : Decision
+        data class No(val why: Skip) : Decision
+    }
+
+    /**
+     * [lastSeen] = the version code the watch last reported (null = never asked: an attempt finds out).
+     * [lastAttemptAt] / [lastAttemptCode] = the last automatic attempt's time and the carried code it was for.
+     * [triedThisStart] = an automatic attempt already ran since the app process started.
+     */
+    fun decide(
+        supported: Boolean, setUp: Boolean, paired: Boolean, switchOn: Boolean, busy: Boolean,
+        carried: Long?, lastSeen: Long?, lastAttemptAt: Long?, lastAttemptCode: Long?, triedThisStart: Boolean, now: Long,
+    ): Decision = when {
+        !supported -> Decision.No(Skip.UNSUPPORTED)
+        !setUp -> Decision.No(Skip.NOT_SET_UP)
+        !paired -> Decision.No(Skip.NOT_PAIRED)
+        !switchOn -> Decision.No(Skip.SWITCH_OFF)
+        busy -> Decision.No(Skip.BUSY)
+        carried == null -> Decision.No(Skip.NOTHING_CARRIED)
+        lastSeen != null && lastSeen == carried -> Decision.No(Skip.SAME_VERSION)
+        lastSeen != null && lastSeen > carried -> Decision.No(Skip.NEWER_ON_WATCH)
+        triedThisStart -> Decision.No(Skip.ALREADY_THIS_START)
+        lastAttemptAt != null && lastAttemptCode == carried && now >= lastAttemptAt && now - lastAttemptAt < MIN_GAP_MS ->
+            Decision.No(Skip.TRIED_RECENTLY)
+        else -> Decision.Attempt
+    }
+
+    /** The switch: ON by default (he asked for automatic); only the exact word "off" turns it off. */
+    fun switchFrom(raw: String?): Boolean = raw?.trim() != "off"
+
+    /** What the page's one line says about the last automatic attempt. */
+    sealed interface Last {
+        data class NotFound(val at: Long) : Last
+        data class Updated(val versionName: String) : Last
+        data class Failed(val at: Long, val reason: String) : Last
+    }
+
+    /** Stored as one short line: "N|<ms>", "U|<version>", "F|<ms>|<REASON>"; anything else is null. */
+    fun encode(l: Last): String = when (l) {
+        is Last.NotFound -> "N|${l.at}"
+        is Last.Updated -> "U|${l.versionName}"
+        is Last.Failed -> "F|${l.at}|${l.reason}"
+    }
+
+    fun decode(raw: String?): Last? {
+        val p = raw?.trim()?.split('|') ?: return null
+        return when (p.getOrNull(0)) {
+            "N" -> p.getOrNull(1)?.toLongOrNull()?.let { Last.NotFound(it) }
+            "U" -> p.getOrNull(1)?.takeIf { v -> v.isNotEmpty() && v.length <= 40 && v.all { it.isLetterOrDigit() || it in ".-_+" } }?.let { Last.Updated(it) }
+            "F" -> {
+                val at = p.getOrNull(1)?.toLongOrNull()
+                val why = p.getOrNull(2)?.takeIf { r -> r.isNotEmpty() && r.length <= 40 && r.all { it.isUpperCase() || it == '_' } }
+                if (at != null && why != null) Last.Failed(at, why) else null
+            }
+            else -> null
         }
     }
 }

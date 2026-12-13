@@ -2,6 +2,7 @@ package com.fire17.parentcontrol.parent.wear
 
 import android.content.Context
 import com.fire17.parentcontrol.parent.logic.WatchApp
+import com.fire17.parentcontrol.parent.logic.WatchAutoUpdate
 import com.fire17.parentcontrol.parent.logic.WatchInstall
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -10,7 +11,8 @@ import kotlinx.coroutines.flow.StateFlow
  * "Install on the watch", seen from code that is in every build (the watch page). Without -Pnext there is no installer
  * at all: [impl] stays null, [available] is false, the page shows nothing of it and every call does nothing. The -Pnext
  * build sets [impl] from src/next (watchinstall/WatchInstaller.kt) when the app starts; setting it does nothing else
- * (no socket, no search, no key: WatchInstallGate). Nothing here runs in the background or when the app is opened.
+ * (no socket, no search, no key: WatchInstallGate). Nothing runs in the background; when the app comes to the
+ * foreground, [appForeground] may start an automatic update (only after set-up and pairing; WatchAutoUpdate decides).
  */
 object WatchInstallBridge {
     /** What the page shows while busy: the step, and for SENDING the percent sent. */
@@ -33,6 +35,12 @@ object WatchInstallBridge {
         /** [manualAddress] = the watch's CONNECT "address:port" typed by the parent, or null to search for the paired watch. */
         fun install(ctx: Context, manualAddress: String?)
         fun forget(ctx: Context)
+        /** The parent app came to the foreground: maybe an automatic update (WatchInstallGate + WatchAutoUpdate decide). */
+        fun appForeground(ctx: Context)
+        fun autoUpdate(ctx: Context): Boolean
+        fun setAutoUpdate(ctx: Context, on: Boolean): Boolean
+        /** The last automatic attempt, for the page's one line (null = none yet). */
+        fun autoLast(ctx: Context): WatchAutoUpdate.Last?
         /** The diagnostics ring (logic/Diag lines), oldest first. Read-only: starts nothing. */
         fun diagLines(): List<String>
         /** The kid transport's endpoint start: ok, exception class (never a message), has a network. Recorded only. */
@@ -59,6 +67,10 @@ object WatchInstallBridge {
     fun pair(ctx: Context, code: String, manualAddress: String?) { try { impl?.pair(ctx.applicationContext, code, manualAddress) } catch (e: Exception) { } }
     fun install(ctx: Context, manualAddress: String? = null) { try { impl?.install(ctx.applicationContext, manualAddress) } catch (e: Exception) { } }
     fun forget(ctx: Context) { try { impl?.forget(ctx.applicationContext) } catch (e: Exception) { } }
+    fun appForeground(ctx: Context) { try { impl?.appForeground(ctx.applicationContext) } catch (e: Exception) { } }
+    fun autoUpdate(ctx: Context): Boolean = try { impl?.autoUpdate(ctx.applicationContext) ?: false } catch (e: Exception) { false }
+    fun setAutoUpdate(ctx: Context, on: Boolean): Boolean = try { impl?.setAutoUpdate(ctx.applicationContext, on) ?: false } catch (e: Exception) { false }
+    fun autoLast(ctx: Context): WatchAutoUpdate.Last? = try { impl?.autoLast(ctx.applicationContext) } catch (e: Exception) { null }
     /** The diagnostics ring for the Genie link's `diag` (empty without -Pnext). Read-only. */
     fun diagLines(): List<String> = try { impl?.diagLines() ?: emptyList() } catch (e: Exception) { emptyList() }
     fun transportStart(ok: Boolean, exceptionClass: String?, hasNetwork: Boolean?) {

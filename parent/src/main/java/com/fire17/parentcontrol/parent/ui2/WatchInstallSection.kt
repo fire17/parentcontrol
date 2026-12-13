@@ -189,6 +189,7 @@ private fun InstallPart(state: State, carried: WatchApp, lastSeen: Long?, guarde
         WatchInstall.Button.NONE -> Unit
     }
     Message(stringResource(R.string.wi_needs_debugging), Say.NOTE)
+    AutoUpdatePart(guarded)
     PTextAction(stringResource(R.string.wi_forget), onClick = { guarded { WatchInstallBridge.forget(ctx) } }, color = LocalPColors.current.warn)
 }
 
@@ -246,3 +247,31 @@ private fun appVersionCode(ctx: android.content.Context): Long = try {
     @Suppress("DEPRECATION")
     ctx.packageManager.getPackageInfo(ctx.packageName, 0).let { if (android.os.Build.VERSION.SDK_INT >= 28) it.longVersionCode else it.versionCode.toLong() }
 } catch (e: Exception) { -1 }
+
+/**
+ * Automatic update: the switch (ON by default once paired, behind the app lock), the honest limit, and one line about
+ * the last automatic attempt. Turning it off returns exactly the manual behaviour.
+ */
+@Composable
+private fun AutoUpdatePart(guarded: (() -> Unit) -> Unit) {
+    val ctx = LocalContext.current
+    val pc = LocalPColors.current
+    var on by remember { mutableStateOf(WatchInstallBridge.autoUpdate(ctx)) }
+    val last = remember(WatchInstallBridge.state.collectAsState().value) { WatchInstallBridge.autoLast(ctx) }
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.wi_auto), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.wi_auto_note), style = MaterialTheme.typography.bodySmall, color = pc.inkMuted)
+        }
+        androidx.compose.material3.Switch(checked = on, onCheckedChange = { v -> guarded { if (WatchInstallBridge.setAutoUpdate(ctx, v)) on = v } })
+    }
+    val line = when (last) {
+        is com.fire17.parentcontrol.parent.logic.WatchAutoUpdate.Last.NotFound -> stringResource(R.string.wi_auto_last_not_found, hhmm(last.at))
+        is com.fire17.parentcontrol.parent.logic.WatchAutoUpdate.Last.Updated -> stringResource(R.string.wi_auto_last_updated, last.versionName)
+        is com.fire17.parentcontrol.parent.logic.WatchAutoUpdate.Last.Failed -> stringResource(R.string.wi_auto_last_failed, hhmm(last.at), last.reason)
+        null -> null
+    }
+    if (on && line != null) Text(line, style = MaterialTheme.typography.bodySmall, color = pc.inkMuted)
+}
+
+private fun hhmm(ms: Long): String = java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(java.util.Date(ms))

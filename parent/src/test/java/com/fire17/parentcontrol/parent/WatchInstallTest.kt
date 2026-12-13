@@ -153,13 +153,37 @@ class WatchInstallTest {
         assertTrue("the detail (e.g. the watch's INSTALL_FAILED code) is shown", section.contains("R.string.wi_err_detail"))
     }
 
-    @Test fun thereIsNoAutoUpdateInThisDelivery() {
-        // nothing reacts to the app being opened: the gate has no such event, the page no switch, MainActivity no hook
-        assertTrue(WatchInstallGate.Event.entries.none { it.name.contains("OPEN") && it != WatchInstallGate.Event.PAGE_OPENED })
+    @Test fun automaticUpdateOnlyWhenTheAppComesToTheForeground() {
+        // the only new trigger is the app coming to the foreground; no service, no job, no alarm, no receiver
         val main = File(moduleDir, "src/main/java/com/fire17/parentcontrol/parent/MainActivity.kt").readText()
-        assertTrue(!main.contains("WatchInstall"))
+        assertEquals(1, Regex("WatchInstallBridge\\.appForeground\\(").findAll(main).count())
+        val onResume = main.substringAfter("override fun onResume()").substringBefore("override fun ")
+        assertTrue("called from onResume", onResume.contains("WatchInstallBridge.appForeground(this)"))
+        val installer = File(moduleDir, "src/next/java/com/fire17/parentcontrol/parent/watchinstall/WatchInstaller.kt").readText()
+        for (bg in listOf("JobScheduler", "WorkManager", "AlarmManager", "Service()", "BroadcastReceiver", "startForeground"))
+            assertTrue("no $bg", !installer.contains(bg))
+        // the gate is asked first, then the pure rule; the same flow (runInstall) is used, never a second path
+        val fg = installer.substringAfter("override fun appForeground").substringBefore("override fun ")
+        assertTrue(fg.indexOf("WatchInstallGate.Event.APP_FOREGROUND") in 0 until fg.indexOf("WatchAutoUpdate.decide"))
+        assertTrue(fg.contains("runInstall(ctx, null, auto = before)"))
+        // the switch is behind the app lock
         val section = File(moduleDir, "src/main/java/com/fire17/parentcontrol/parent/ui2/WatchInstallSection.kt").readText()
-        assertTrue(!section.contains("Switch(") && !section.contains("wi_auto"))
+        assertTrue(section.contains("guarded { if (WatchInstallBridge.setAutoUpdate(ctx, v))"))
+    }
+
+    @Test fun appForegroundIsGatedLikeEverythingElse() {
+        fun act(setUp: Boolean, paired: Boolean, carried: Long? = 3, supported: Boolean = true) =
+            WatchInstallGate.act(WatchInstallGate.Event.APP_FOREGROUND, setUp = setUp, paired = paired, carriedCode = carried, supported = supported)
+        assertEquals(Do.NOTHING, act(setUp = false, paired = false))
+        assertEquals("a pairing left over without set-up does nothing", Do.NOTHING, act(setUp = false, paired = true))
+        assertEquals(Do.NOTHING, act(setUp = true, paired = false))
+        assertEquals(Do.NOTHING, act(setUp = true, paired = true, carried = null))
+        assertEquals(Do.NOTHING, act(setUp = true, paired = true, supported = false))
+        assertEquals(Do.AUTO_CHECK, act(setUp = true, paired = true))
+        // and no other event ever leads to the automatic check
+        for (e in WatchInstallGate.Event.entries.filter { it != WatchInstallGate.Event.APP_FOREGROUND })
+            for (p in listOf(true, false)) for (u in listOf(true, false))
+                assertTrue(WatchInstallGate.act(e, setUp = u, paired = p, carriedCode = 3) != Do.AUTO_CHECK)
     }
 
     @Test fun pageAndButtonsDoOnlyTheirOwnThing() {

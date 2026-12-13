@@ -40,6 +40,11 @@
     <string name="wi_connect_helper">On the watch: Developer options → Wireless debugging. The address shown on that screen itself (not the one under \"Pair new device\"), e.g. 192.168.x.x:41000</string>
     <string name="wi_connect_button">Install using this address</string>
     <string name="wi_build_line">Phone build: %1$d · %2$s</string>
+    <string name="wi_auto">Update the watch automatically</string>
+    <string name="wi_auto_note">When you open the app and it carries a newer version, it is installed on the watch by itself. This works only while \"Wireless debugging\" is on on the watch and the watch is on the same Wi-Fi; the watch turns it off when it leaves Wi-Fi. If the watch is not found, nothing happens and it tries again next time.</string>
+    <string name="wi_auto_last_not_found">Automatic update: tried at %1$s, the watch was not found</string>
+    <string name="wi_auto_last_updated">Automatic update: updated to %1$s</string>
+    <string name="wi_auto_last_failed">Automatic update: tried at %1$s, did not work (%2$s)</string>
     <string name="wi_forget">Forget the watch</string>
     <string name="wi_err_bad_code">The code must be exactly 6 digits.</string>
     <string name="wi_err_pairing_not_found">The pairing screen was not found. Make sure \"Pair new device\" is open on the watch and it is on the same network, or type the address and port.</string>
