@@ -32,6 +32,8 @@ object Diag {
         data class SearchEnd(val found: Int, val resolved: Int, val picked: Boolean, val elapsedMs: Long, val discoveryError: Int?) : Event
         data class Failure(val where: String, val exceptionClass: String?) : Event
         data class WatchReported(val versionCode: Long?, val isWatch: Boolean?) : Event
+        /** The connection to the children's phones started (or did not): exception CLASS only, never its message. */
+        data class TransportStart(val ok: Boolean, val exceptionClass: String?, val hasNetwork: Boolean?, val apiLevel: Int) : Event
         /** Where a pairing is sent: typed or found, the watch's pairing address, and whether the search was running. */
         data class PairTarget(val typed: Boolean, val found: Boolean, val ipv4: String?, val port: Int?, val searching: Boolean) : Event
     }
@@ -50,6 +52,7 @@ object Diag {
             is Event.SearchEnd -> "search_end found=${e.found.coerceIn(0, 999)} resolved=${e.resolved.coerceIn(0, 999)} picked=${yn(e.picked)} ms=${e.elapsedMs.coerceIn(0, 99_999_999)} discovery_error=${e.discoveryError?.coerceIn(-999, 999) ?: "-"}"
             is Event.Failure -> "failure at=${word(e.where)} class=${word(e.exceptionClass)}"
             is Event.WatchReported -> "watch version=${num(e.versionCode)} is_watch=${e.isWatch?.let { yn(it) } ?: "-"}"
+            is Event.TransportStart -> "transport_start ok=${yn(e.ok)} class=${word(e.exceptionClass)} network=${e.hasNetwork?.let { yn(it) } ?: "-"} api=${e.apiLevel.coerceIn(0, 999)}"
             is Event.PairTarget -> "pair_target typed=${yn(e.typed)} found=${yn(e.found)} ip=${ipv4(e.ipv4)} port=${port(e.port)} searching=${yn(e.searching)}"
         }
         return "$t $body".take(MAX_CHARS)

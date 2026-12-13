@@ -49,6 +49,7 @@ object GenieLink {
         scope.launch {
             while (running) {
                 try {
+                    com.fire17.parentcontrol.parent.net.IrohLog.offOnce()
                     val ep = Endpoint.bind(
                         EndpointOptions(preset = presetN0(), secretKey = GenieBinding.secretKey(app).toBytes(), alpns = listOf(ALPN)),
                     )

@@ -71,6 +71,7 @@
     <string name="summary_rules">%1$s · %2$d apps · %3$d parents\' numbers</string>
     <string name="result_OK">Updated. This is how the child\'s phone is set now.</string>
     <string name="result_OFFLINE">This phone has no internet connection.</string>
+    <string name="result_START_FAILED">Could not start the connection on this phone (it has internet). Try again; if it keeps happening, close the app and open it again.</string>
     <string name="result_UNREACHABLE">The child\'s phone is not reachable right now (off, offline, or the app was stopped).</string>
     <string name="result_WRONG_PHONE">Another phone answered instead of the child\'s phone. Nothing was sent to it.</string>
     <string name="result_BROKEN">The connection broke.</string>

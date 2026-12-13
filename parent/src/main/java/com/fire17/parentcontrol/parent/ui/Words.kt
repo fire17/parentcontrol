@@ -70,6 +70,7 @@ object Words {
     fun result(r: NetResult): Int = when (r) {
         NetResult.OK -> R.string.result_OK
         NetResult.OFFLINE -> R.string.result_OFFLINE
+        NetResult.START_FAILED -> R.string.result_START_FAILED
         NetResult.UNREACHABLE -> R.string.result_UNREACHABLE
         NetResult.WRONG_PHONE -> R.string.result_WRONG_PHONE
         NetResult.BROKEN -> R.string.result_BROKEN
@@ -100,6 +101,7 @@ object Words {
         PairFailure.INVALID_TEXT -> R.string.pair_fail_INVALID_TEXT
         PairFailure.CODE_REJECTED -> R.string.pair_fail_CODE_REJECTED
         PairFailure.OFFLINE -> R.string.pair_fail_OFFLINE
+        PairFailure.START_FAILED -> R.string.result_START_FAILED
         PairFailure.UNREACHABLE -> R.string.pair_fail_UNREACHABLE
         PairFailure.WRONG_PHONE -> R.string.pair_fail_WRONG_PHONE
         PairFailure.BROKEN -> R.string.pair_fail_BROKEN

@@ -7,11 +7,9 @@ import computer.iroh.Endpoint
 import computer.iroh.EndpointAddr
 import computer.iroh.EndpointId
 import computer.iroh.EndpointOptions
-import computer.iroh.LogLevel
 import computer.iroh.RecvStream
 import computer.iroh.SendStream
 import computer.iroh.presetN0
-import computer.iroh.setLogLevel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -34,6 +32,10 @@ class IrohTransport(
     private val secretKey: () -> ByteArray,
     private val connectTimeoutMs: Long = 20_000,
     private val onlineTimeoutMs: Long = 10_000,
+    /** Does the phone have a validated internet connection now? (ConnectivityManager; null = unknown). */
+    private val hasNetwork: () -> Boolean? = { null },
+    /** Told about every endpoint start: (ok, exception class or null, hasNetwork). For the diag ring; never a message. */
+    private val onStart: (Boolean, String?, Boolean?) -> Unit = { _, _, _ -> },
 ) : Transport {
     private val bindLock = Mutex()
     @Volatile private var endpoint: Endpoint? = null
@@ -102,8 +104,12 @@ class IrohTransport(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                throw TransportException(TransportException.Kind.OFFLINE)
+                // "No internet" ONLY when the phone really has none; a bind that fails with a network is START_FAILED.
+                val net = try { hasNetwork() } catch (x: Throwable) { null }
+                try { onStart(false, e.javaClass.simpleName, net) } catch (x: Throwable) { }
+                throw TransportException(if (net == false) TransportException.Kind.OFFLINE else TransportException.Kind.START_FAILED)
             }
+            try { onStart(true, null, null) } catch (x: Throwable) { }
             // Wait (bounded) for a home relay so the first dial can go through it. If it times out
             // we still try: a direct path or discovery may work.
             try { withTimeoutOrNull(onlineTimeoutMs) { ep.online() } } catch (e: CancellationException) { throw e } catch (e: Throwable) { }
@@ -113,7 +119,8 @@ class IrohTransport(
     }
 
     private suspend fun bindEndpoint(): Endpoint {
-        setLogLevel(LogLevel.OFF) // WARN lines carry peer IP addresses; logcat is readable by bug reports
+        // WARN lines carry peer IP addresses; logcat is readable by bug reports. ONCE per process (IrohLog explains why).
+        IrohLog.offOnce()
         return Endpoint.bind(EndpointOptions(preset = presetN0(), secretKey = secretKey()))
     }
 

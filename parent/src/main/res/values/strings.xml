@@ -71,6 +71,7 @@
     <string name="summary_rules">%1$s · %2$d אפליקציות · %3$d מספרי הורים</string>
     <string name="result_OK">עודכן. כך הטלפון של הילד מוגדר עכשיו.</string>
     <string name="result_OFFLINE">אין חיבור לאינטרנט בטלפון הזה.</string>
+    <string name="result_START_FAILED">לא הצלחנו להפעיל את החיבור בטלפון הזה (יש אינטרנט). נסו שוב; אם זה חוזר, סגרו את האפליקציה ופתחו אותה מחדש.</string>
     <string name="result_UNREACHABLE">הטלפון של הילד לא זמין כרגע (כבוי, בלי אינטרנט, או שהאפליקציה נעצרה).</string>
     <string name="result_WRONG_PHONE">ענה טלפון אחר במקום הטלפון של הילד. לא נשלח אליו כלום.</string>
     <string name="result_BROKEN">החיבור נקטע באמצע.</string>

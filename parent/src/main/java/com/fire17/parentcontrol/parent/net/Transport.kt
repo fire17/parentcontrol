@@ -64,8 +64,11 @@ interface KidLink {
 /** Why the kid phone could not be reached / talked to. Messages never contain ids or addresses. */
 class TransportException(val kind: Kind, cause: Throwable? = null) : IOException(kind.name, cause) {
     enum class Kind {
-        /** This phone could not start its network endpoint (no network, iroh failed to bind). */
+        /** This phone has no network (ConnectivityManager says so) and its endpoint could not start. */
         OFFLINE,
+
+        /** The phone HAS a network but this app could not start its connection (iroh bind failed). Not "no internet". */
+        START_FAILED,
 
         /** Dialing the kid phone failed or timed out (phone off, no network, app stopped). */
         UNREACHABLE,

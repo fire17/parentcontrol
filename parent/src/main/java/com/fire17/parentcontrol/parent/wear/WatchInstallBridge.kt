@@ -35,6 +35,8 @@ object WatchInstallBridge {
         fun forget(ctx: Context)
         /** The diagnostics ring (logic/Diag lines), oldest first. Read-only: starts nothing. */
         fun diagLines(): List<String>
+        /** The kid transport's endpoint start: ok, exception class (never a message), has a network. Recorded only. */
+        fun transportStart(ok: Boolean, exceptionClass: String?, hasNetwork: Boolean?)
     }
 
     @Volatile var impl: Impl? = null
@@ -59,4 +61,7 @@ object WatchInstallBridge {
     fun forget(ctx: Context) { try { impl?.forget(ctx.applicationContext) } catch (e: Exception) { } }
     /** The diagnostics ring for the Genie link's `diag` (empty without -Pnext). Read-only. */
     fun diagLines(): List<String> = try { impl?.diagLines() ?: emptyList() } catch (e: Exception) { emptyList() }
+    fun transportStart(ok: Boolean, exceptionClass: String?, hasNetwork: Boolean?) {
+        try { impl?.transportStart(ok, exceptionClass, hasNetwork) } catch (e: Exception) { }
+    }
 }

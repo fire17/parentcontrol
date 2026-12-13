@@ -33,7 +33,12 @@ class ParentApp : Application() {
     override fun onCreate() {
         super.onCreate()
         lateinit var c: ParentController
-        val transport = IrohTransport(secretKey = { c.secretKey { SecretKey.generate().toBytes() } })
+        val transport = IrohTransport(
+            secretKey = { c.secretKey { SecretKey.generate().toBytes() } },
+            hasNetwork = { hasValidatedInternet() },
+            // The diag ring (v2 only; the old app has no installer, so this does nothing there): class names, never messages.
+            onStart = { ok, cls, net -> com.fire17.parentcontrol.parent.wear.WatchInstallBridge.transportStart(ok, cls, net) },
+        )
         c = ParentController(store = KeystoreVaultStore(this), transport = transport)
         controller = c
         // -Pnext only (src/next/java): the watch link (and the Genie link). The old build's twin is empty.
@@ -56,6 +61,14 @@ class ParentApp : Application() {
             }
         }
     }
+
+    /** true = a validated internet connection, false = none, null = cannot tell. ACCESS_NETWORK_STATE is in the baseline. */
+    private fun hasValidatedInternet(): Boolean? = try {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+        caps != null && caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    } catch (e: Exception) { null }
 
     private fun watchNetwork() {
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager

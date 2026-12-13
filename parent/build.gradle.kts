@@ -27,7 +27,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionName = "0.9.3"
-        versionCode = 23
+        versionCode = 24
         // Same as a sibling app: arm64 only (the Mac's emulator images are arm64).
         ndk { abiFilters += "arm64-v8a" }
     }

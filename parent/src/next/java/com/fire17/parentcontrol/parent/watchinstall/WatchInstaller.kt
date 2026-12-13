@@ -135,6 +135,9 @@ object WatchInstaller : WatchInstallBridge.Impl {
 
     override fun diagLines(): List<String> = DiagLog.lines()
 
+    override fun transportStart(ok: Boolean, exceptionClass: String?, hasNetwork: Boolean?) =
+        DiagLog.add(Diag.Event.TransportStart(ok, exceptionClass, hasNetwork, Build.VERSION.SDK_INT))
+
     override fun pageOpened(ctx: Context) {
         val s = _state.value
         // Not paired, or the watch refused our key (pair again): look for its pairing screen while the page is open.

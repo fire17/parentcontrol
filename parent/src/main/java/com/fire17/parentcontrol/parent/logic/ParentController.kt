@@ -36,8 +36,11 @@ import kotlinx.coroutines.withContext
 enum class NetResult {
     OK,
 
-    /** This phone has no network / could not start its connection. */
+    /** This phone has no network. */
     OFFLINE,
+
+    /** This phone has a network but the app could not start its connection (never shown as "no internet"). */
+    START_FAILED,
 
     /** The kid phone did not answer (off, no network, app stopped). */
     UNREACHABLE,
@@ -83,7 +86,7 @@ enum class PairFailure {
 
     /** The kid refused the code: wrong, already used, or replaced after too many tries. */
     CODE_REJECTED,
-    OFFLINE, UNREACHABLE, WRONG_PHONE, BROKEN,
+    OFFLINE, START_FAILED, UNREACHABLE, WRONG_PHONE, BROKEN,
 }
 
 sealed interface AppsResult {
@@ -275,7 +278,7 @@ class ParentController(
                 },
             )
         }
-        if (ensureMyId() == null) return PairResult.Failed(PairFailure.OFFLINE)
+        ensureMyId()?.let { } ?: return PairResult.Failed(myIdFailure ?: PairFailure.OFFLINE)
         val target = DialTarget(payload.nodeId, payload.addr)
         val request = try { Request.Pair(payload.code, name) } catch (e: IllegalArgumentException) {
             return PairResult.Failed(PairFailure.NO_PARENT_NAME)
@@ -326,9 +329,12 @@ class ParentController(
         return id
     }
 
+    /** Why the last [ensureMyId] failed (OFFLINE only when the phone had no network). */
+    private var myIdFailure: PairFailure? = null
+
     private suspend fun ensureMyId(): String? {
         _vault.value.myNodeId?.let { return it }
-        val id = try { transport.localId() } catch (e: TransportException) { return null }
+        val id = try { transport.localId() } catch (e: TransportException) { myIdFailure = pairFailure(e.kind); return null }
         mutate { it.copy(myNodeId = id) }
         return id
     }
@@ -977,6 +983,7 @@ class ParentController(
 
         fun netResultOf(k: TransportException.Kind): NetResult = when (k) {
             TransportException.Kind.OFFLINE -> NetResult.OFFLINE
+            TransportException.Kind.START_FAILED -> NetResult.START_FAILED
             TransportException.Kind.UNREACHABLE, TransportException.Kind.TIMEOUT -> NetResult.UNREACHABLE
             TransportException.Kind.WRONG_PEER -> NetResult.WRONG_PHONE
             TransportException.Kind.BROKEN -> NetResult.BROKEN
@@ -984,6 +991,7 @@ class ParentController(
 
         fun pairFailure(k: TransportException.Kind): PairFailure = when (k) {
             TransportException.Kind.OFFLINE -> PairFailure.OFFLINE
+            TransportException.Kind.START_FAILED -> PairFailure.START_FAILED
             TransportException.Kind.UNREACHABLE, TransportException.Kind.TIMEOUT -> PairFailure.UNREACHABLE
             TransportException.Kind.WRONG_PEER -> PairFailure.WRONG_PHONE
             TransportException.Kind.BROKEN -> PairFailure.BROKEN
