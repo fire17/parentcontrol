@@ -87,6 +87,16 @@ private fun Screen() {
             TileUpdate.request(ctx)
         }
     }
+    ScreenContent(loaded, state, now, sending, last, tap)
+}
+
+/**
+ * What the screen draws for a given state: no phone calls in here, so a test can render it (WatchShotsTest).
+ * [onTap] is called with the action name; the caller does the sending.
+ */
+@Composable
+internal fun ScreenContent(loaded: Boolean, state: Wire.State?, now: String?, sending: Boolean, last: PhoneLink.Outcome?, onTap: (String) -> Unit) {
+    val tap = onTap
     // The one short line on top: the mode in force, or (while it matters) "sending…" / the last tap's outcome.
     val o = last
     val line = when {

@@ -63,6 +63,28 @@ dependencies {
     implementation("androidx.wear.protolayout:protolayout:1.3.0")
     implementation("androidx.wear.protolayout:protolayout-expression:1.3.0")
     implementation("androidx.concurrent:concurrent-futures:1.1.0")
-    // The pure parts (Wire, TilePick) are tested on the JVM.
+    // The pure parts (Wire, TilePick, ScreenPlan) are tested on the JVM.
     testImplementation("junit:junit:4.13.2")
+    // Pictures of the watch screen (WatchShotsTest, only with -Pwatchshots): Robolectric native graphics. TEST CLASSPATH
+    // ONLY: nothing of it enters the watch APK (its manifest, permissions and components are unchanged).
+    testImplementation("org.robolectric:robolectric:4.17")
+}
+
+android {
+    // WatchShotsTest needs the merged resources (Hebrew strings, the round qualifier). Unit tests only; no APK change.
+    testOptions { unitTests { isIncludeAndroidResources = true } }
+}
+
+// ---- watch pictures: -Pwatchshots (CI's picture step). Without it the class is skipped, so the normal test run is unchanged.
+val watchShots = providers.gradleProperty("watchshots").isPresent
+tasks.withType<Test>().configureEach {
+    if (watchShots) {
+        systemProperty("pc.watchshots", "true")
+        systemProperty("pc.watchshots.dir", layout.buildDirectory.dir("watch-shots").get().asFile.absolutePath)
+        maxHeapSize = "2g"
+        outputs.upToDateWhen { false }
+        testLogging { events("passed", "skipped", "failed"); showStandardStreams = true }
+    } else {
+        filter { excludeTestsMatching("*WatchShotsTest") }
+    }
 }
