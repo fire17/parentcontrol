@@ -48,8 +48,9 @@ class IrohTransport(private val ctx: Context) : Transport {
             try {
                 val key = loadOrCreateKey()
                 // The library's own WARN lines carry peer IP addresses (seen in the probe output);
-                // on Android they would land in logcat. Our rule is that nothing is logged: OFF.
-                setLogLevel(LogLevel.OFF)
+                // on Android they would land in logcat. Our rule is that nothing is logged: OFF, ONCE per process
+                // (IrohLogOnce explains why a second call broke every re-bind).
+                IrohLogOnce.off { setLogLevel(LogLevel.OFF) }
                 val ep = Endpoint.bind(EndpointOptions(preset = presetN0(), secretKey = key, alpns = listOf(ALPN)))
                 endpoint = ep
                 nodeId = ep.id().toString()
@@ -127,4 +128,26 @@ class IrohTransport(private val ctx: Context) : Transport {
         private const val K_SECRET = "secretKey"
         private const val HANDSHAKE_MS = 15_000L
     }
+}
+
+/**
+ * iroh's logging switched OFF exactly once per process (the parent app's "no internet" fix, same bug here).
+ *
+ * iroh-ffi's `setLogLevel` installs a GLOBAL tracing subscriber with tracing-subscriber's `init()`, which panics when one
+ * is already set (iroh-ffi v1.1.0 src/lib.rs `set_log_level`); through uniffi that is an exception in Kotlin. The listen
+ * loop above called it before EVERY bind, inside the try that retries: after the first endpoint ended (a network change),
+ * every later bind attempt failed at this call, so the kid phone stopped answering the parent until the app restarted.
+ * Now: once, guarded, and its failure never stops a bind. Nothing else changes: not what the child sees, not what is sent.
+ */
+internal object IrohLogOnce {
+    @Volatile private var done = false
+
+    @Synchronized
+    fun off(set: () -> Unit) {
+        if (done) return
+        try { set() } catch (e: Throwable) { /* already set by an earlier init in this process */ }
+        done = true
+    }
+
+    internal fun resetForTest() { done = false }
 }
