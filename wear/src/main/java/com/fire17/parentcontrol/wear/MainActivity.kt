@@ -35,7 +35,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -87,7 +86,7 @@ private fun Screen() {
             TileUpdate.request(ctx)
         }
     }
-    ScreenContent(loaded, state, now, sending, last, tap)
+    ScreenContent(loaded, state, now, sending, last, tap, onDismiss = { last = null })
 }
 
 /**
@@ -95,31 +94,47 @@ private fun Screen() {
  * [onTap] is called with the action name; the caller does the sending.
  */
 @Composable
-internal fun ScreenContent(loaded: Boolean, state: Wire.State?, now: String?, sending: Boolean, last: PhoneLink.Outcome?, onTap: (String) -> Unit) {
+internal fun ScreenContent(
+    loaded: Boolean, state: Wire.State?, now: String?, sending: Boolean, last: PhoneLink.Outcome?, onTap: (String) -> Unit,
+    /** Called when the parent dismisses a full outcome message (tap anywhere, or after ScreenPlan.MESSAGE_MS). */
+    onDismiss: () -> Unit = {},
+) {
     val tap = onTap
-    // The one short line on top: the mode in force, or (while it matters) "sending…" / the last tap's outcome.
     val o = last
-    val line = when {
-        sending -> stringResource(R.string.w_sending)
-        o != null -> stringResource(PhoneLink.outcomeWords(o))
-        else -> stringResource(R.string.w_now, stringResource(PhoneLink.nowWords(now)))
-    }
-    val lineColor = if (o != null && o != PhoneLink.Outcome.SENT && !sending) MaterialTheme.colors.error else MaterialTheme.colors.onBackground
     val s = state
     val buttons = if (loaded && s != null && s.on) s.buttons else emptyList()
     val marked = TilePick.marked(now)
+    // A failure (anything but SENT) is shown WHOLE, over the screen, never cut: the parent must read why it was not sent.
+    val fullMessage = o != null && !sending && ScreenPlan.outcomeAsMessage(o.name)
+    if (fullMessage) {
+        LaunchedEffect(o) { kotlinx.coroutines.delay(ScreenPlan.MESSAGE_MS); onDismiss() }
+        Box(Modifier.fillMaxSize().clickable(onClick = onDismiss).padding(28.dp), contentAlignment = Alignment.Center) {
+            Text(stringResource(PhoneLink.outcomeWords(o!!)), color = MaterialTheme.colors.error, fontSize = (ScreenPlan.LINE_SP + 1).sp,
+                textAlign = TextAlign.Center)
+        }
+        return
+    }
+    val modeWord = stringResource(PhoneLink.nowWords(now))
+    val fullLine = stringResource(R.string.w_now, modeWord)
 
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val round = LocalConfiguration.current.isScreenRound
         val fontScale = LocalDensity.current.fontScale
         val plan = ScreenPlan.plan(buttons.size, maxWidth.value, maxHeight.value, round, fontScale)
+        // The top line: "sending…", "sent", or the mode in force ("עכשיו: <mode>", or the mode word alone if that is too long).
+        val line = when {
+            sending -> stringResource(R.string.w_sending)
+            o == PhoneLink.Outcome.SENT -> stringResource(R.string.w_out_sent)
+            else -> ScreenPlan.topLine(fullLine, modeWord, plan.lineWidth, fontScale)
+        }
         when {
             !loaded -> Message(stringResource(R.string.w_loading))
             // No state item at all (the phone never had one-tap on, or never reached this watch) = off.
-            s == null || !s.on -> Message(if (o != null) line else stringResource(R.string.w_out_off))
+            s == null || !s.on -> Message(stringResource(R.string.w_out_off))
             plan.fits -> Column(Modifier.padding(top = plan.top.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(line, color = lineColor, fontSize = ScreenPlan.LINE_SP.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center, modifier = Modifier.width(plan.lineWidth.dp).height(plan.lineHeight.dp))
+                // Never ellipsized: ScreenPlan.topLine picks a text that fits; if the estimate is off it wraps instead of cutting.
+                Text(line, color = MaterialTheme.colors.onBackground, fontSize = ScreenPlan.LINE_SP.sp, maxLines = 2,
+                    textAlign = TextAlign.Center, modifier = Modifier.width(plan.lineWidth.dp).heightIn(min = plan.lineHeight.dp))
                 var i = 0
                 plan.rows.forEachIndexed { r, count ->
                     Spacer(Modifier.height(ScreenPlan.GAP.dp))
@@ -135,7 +150,7 @@ internal fun ScreenContent(loaded: Boolean, state: Wire.State?, now: String?, se
             // Does not fit (a very large font size on a small watch): scroll rather than clip anything.
             else -> ScalingLazyColumn(Modifier.fillMaxSize(), state = rememberScalingLazyListState(),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 24.dp)) {
-                item { Text(line, color = lineColor, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                item { Text(if (sending || o == PhoneLink.Outcome.SENT) line else fullLine, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
                 for (a in buttons) item {
                     ActionButton(a, marked = a == marked, enabled = !sending, onClick = { tap(a) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp))

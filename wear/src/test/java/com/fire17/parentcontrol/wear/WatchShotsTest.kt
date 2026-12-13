@@ -92,5 +92,8 @@ class WatchShotsTest {
     @Test fun fourButtons() = shot("4buttons", listOf("FULL", "LIMITED", "LOCK_ALL", "END_LOCK"))
     @Test fun fiveButtons() = shot("5buttons", listOf("FULL", "PARTIAL", "LIMITED", "LOCK_ALL", "LOCK_MORNING"), now = "PARTIAL")
     @Test fun longestTwoLineLabel() = shot("longlabel", listOf("LOCK_MORNING", "END_LOCK", "FULL"), now = "LOCKED")
-    @Test fun outcomeLine() = shot("outcome", listOf("FULL", "LIMITED", "LOCK_ALL", "END_LOCK"), last = PhoneLink.Outcome.UNREACHABLE)
+    @Test fun sentOnTheTopLine() = shot("sent", listOf("FULL", "LIMITED", "LOCK_ALL", "END_LOCK"), last = PhoneLink.Outcome.SENT)
+    @Test fun failureMessageWhole() = shot("failure-kidold", listOf("FULL", "LIMITED", "LOCK_ALL", "END_LOCK"), last = PhoneLink.Outcome.KID_OLD)
+    @Test fun failureUnreachable() = shot("failure-unreachable", listOf("FULL", "LOCK_ALL"), last = PhoneLink.Outcome.UNREACHABLE)
+    @Test fun fiveButtonsLocked() = shot("5buttons-locked", listOf("FULL", "PARTIAL", "LIMITED", "LOCK_ALL", "END_LOCK"), now = "LOCKED")
 }

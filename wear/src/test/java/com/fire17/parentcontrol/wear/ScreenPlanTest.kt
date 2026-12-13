@@ -81,4 +81,31 @@ class ScreenPlanTest {
         assertTrue(p.fits)
         assertEquals(192f - 2 * ScreenPlan.INSET, p.rowWidths.first(), 0.01f)
     }
+
+    // ---- the top line is never cut (ESTIMATE: ScreenPlan.CHAR_EM per character; the pictures are the check)
+
+    @Test fun theTopLineFallsBackToTheModeWordWhenTheFullLineDoesNotFit() {
+        val full = "עכשיו: נעול הכול"   // 16 characters
+        val word = "נעול הכול"          // 9 characters
+        val small5 = ScreenPlan.plan(5, 192f, 192f, true, 1f)
+        assertEquals("5 buttons on 192dp: the narrow top chord takes the word alone", word, ScreenPlan.topLine(full, word, small5.lineWidth, 1f))
+        assertTrue("and the word fits there (estimate)", ScreenPlan.lineFits(word, small5.lineWidth, 1f))
+        val big3 = ScreenPlan.plan(3, 225f, 225f, true, 1f)
+        assertEquals("plenty of room: the full line", full, ScreenPlan.topLine(full, word, big3.lineWidth, 1f))
+        // every mode word fits the narrowest top line we lay out at the default font size
+        for (w in listOf("מלא", "חלקי", "מוגבל", "נעול הכול", "מותאם", "לא ידוע")) assertTrue(w, ScreenPlan.lineFits(w, small5.lineWidth, 1f))
+    }
+
+    @Test fun onlySentStaysOnTheTopLineEveryOtherOutcomeIsAFullMessage() {
+        assertFalse(ScreenPlan.outcomeAsMessage("SENT"))
+        for (o in listOf("WAITING", "FAILED", "NEEDS_APP", "OFF", "UNREACHABLE", "KID_OLD")) assertTrue(o, ScreenPlan.outcomeAsMessage(o))
+        for (o in PhoneLink.Outcome.entries) assertEquals(o.name, o != PhoneLink.Outcome.SENT, ScreenPlan.outcomeAsMessage(o.name))
+        assertEquals(6_000L, ScreenPlan.MESSAGE_MS)
+    }
+
+    @Test fun theLongFailureTextsWouldNotFitTheTopLineWhichIsWhyTheyAreAMessage() {
+        val small5 = ScreenPlan.plan(5, 192f, 192f, true, 1f)
+        for (t in listOf("ממתין לטלפון של הילד", "הטלפון לא זמין. לא נשלח", "צריך לפתוח את האפליקציה בטלפון", "דרושה גרסה חדשה של אפליקציית הילד"))
+            assertFalse(t, ScreenPlan.lineFits(t, small5.lineWidth, 1f))
+    }
 }

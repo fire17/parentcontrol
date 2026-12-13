@@ -94,4 +94,28 @@ object ScreenPlan {
             per.all { it >= minButtonWidth(fontScale) } && lineW >= minButtonWidth(fontScale)
         return Plan(r, rowH, lineH, top, widths, per, lineW, fits)
     }
+
+    /**
+     * ESTIMATE (text cannot be measured in a pure test): the average width of one character of the top line, as a
+     * fraction of its font size. 0.55 is a deliberately generous figure for Hebrew/Latin UI text at 13sp (Hebrew letters
+     * are mostly narrower). The pictures (WatchShotsTest) are the check.
+     */
+    const val CHAR_EM = 0.55f
+
+    /** Does [text] fit on one top line of width [lineWidth] at [fontScale]? (estimate, see [CHAR_EM]). */
+    fun lineFits(text: String, lineWidth: Float, fontScale: Float): Boolean =
+        text.length * LINE_SP * CHAR_EM * fontScale <= lineWidth
+
+    /**
+     * The normal top line: "עכשיו: <mode>" if it fits, else the mode word alone ("נעול הכול"), never ellipsized.
+     * If even the word does not fit, it is still the word: the caller then lets it wrap (never cut).
+     */
+    fun topLine(full: String, wordOnly: String, lineWidth: Float, fontScale: Float): String =
+        if (lineFits(full, lineWidth, fontScale)) full else wordOnly
+
+    /** A tap's answer: SENT stays a short word on the top line; every other outcome is a full message over the screen. */
+    fun outcomeAsMessage(outcome: String): Boolean = outcome != "SENT"
+
+    /** How long the full message stays before the buttons come back by themselves (a tap anywhere dismisses it earlier). */
+    const val MESSAGE_MS = 6_000L
 }
