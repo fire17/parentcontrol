@@ -56,6 +56,12 @@ import kotlin.coroutines.resume
  * Files (app-private, not secret): watchinstall.setup ("1" once "Set up" was pressed), watchinstall.guid (the paired
  * watch's id), watchinstall.host (the IPv4 address it paired at), watchinstall.seen (version code it reported last). The ADB key lives in the Android Keystore
  * (AdbKey), never in a file. A failure AFTER pairing never drops the pairing: the next press retries the connection only.
+ * Automatic update adds watchinstall.auto (the switch), watchinstall.autotry ("<ms>|<code>") and watchinstall.autolast.
+ *
+ * Threads: the page's buttons (setUp, pair, install, forget, pageOpened/Closed) are called on the MAIN thread and hand
+ * the network work to the single "watch-install" worker thread; appForeground (onResume) only posts to that worker,
+ * where autoCheck and every run (manual or automatic) execute. A run starts only through claim() under stateLock, so a
+ * manual press and an automatic attempt in the same instant cannot both start one.
  */
 object WatchInstaller : WatchInstallBridge.Impl {
     private const val SETUP = "watchinstall.setup"
@@ -101,7 +107,10 @@ object WatchInstaller : WatchInstallBridge.Impl {
 
     private fun paired(ctx: Context) = (read(ctx, GUID) != null || read(ctx, HOST) != null) && AdbKey.exists()
 
-    private fun event(e: Event) {
+    /** Guards every state change: the main thread (buttons) and the worker (automatic run, run results) both change it. */
+    private val stateLock = Any()
+
+    private fun event(e: Event) { synchronized(stateLock) {
         val before = _state.value
         _state.value = WatchInstall.next(_state.value, e)
         val now = _state.value
@@ -110,6 +119,16 @@ object WatchInstaller : WatchInstallBridge.Impl {
             DiagLog.add(Diag.Event.State(now.javaClass.simpleName, f?.reason?.name, f?.detail))
         }
         if (!WatchInstall.busy(_state.value)) _progress.value = null
+    } }
+
+    /**
+     * Claims THE run: not busy, then [e] moves the state to [busyState], all under one lock. A manual press (main thread)
+     * and an automatic attempt (worker) in the same instant: exactly one gets true, the other sees busy and does nothing.
+     */
+    private fun claim(e: Event, busyState: State): Boolean = synchronized(stateLock) {
+        if (WatchInstall.busy(_state.value)) return false
+        event(e)
+        _state.value == busyState
     }
 
     private var runStart = 0L
@@ -170,8 +189,7 @@ object WatchInstaller : WatchInstallBridge.Impl {
         val typed = manualAddress?.takeIf { it.isNotBlank() }?.let { WatchInstall.parseAddress(it) }
         val seen = _pairingSeen.value?.let { WatchInstall.parseAddress(it) }
         val target = typed ?: seen
-        event(Event.PairStarted)
-        if (_state.value != State.Pairing) return
+        if (!claim(Event.PairStarted, State.Pairing)) return
         when {
             clean == null -> { event(Event.PairFailed(Reason.BAD_CODE)); return }
             target == null -> { event(Event.PairFailed(Reason.PAIRING_NOT_FOUND)); return }
@@ -202,8 +220,7 @@ object WatchInstaller : WatchInstallBridge.Impl {
     override fun install(ctx: Context, manualAddress: String?) {
         if (WatchInstall.busy(_state.value)) return
         if (gate(ctx, WatchInstallGate.Event.INSTALL_PRESSED) != WatchInstallGate.Do.INSTALL) return
-        event(Event.InstallStarted)
-        if (_state.value != State.Searching) return
+        if (!claim(Event.InstallStarted, State.Searching)) return
         step(Step.SEARCHING_WATCH)
         val manual = manualAddress?.takeIf { it.isNotBlank() }?.let { WatchInstall.parseAddress(it) }
         runStarted(ctx)
@@ -215,14 +232,24 @@ object WatchInstaller : WatchInstallBridge.Impl {
     override fun setAutoUpdate(ctx: Context, on: Boolean): Boolean = write(ctx, AUTO, if (on) "on" else "off")
     override fun autoLast(ctx: Context): WatchAutoUpdate.Last? = WatchAutoUpdate.decode(read(ctx, AUTO_LAST))
 
+    /**
+     * Main thread (MainActivity.onResume, every return to the app): ONLY posts to the single worker thread. Everything
+     * else (assets, Keystore, files, the rule) runs there; the run itself is claimed under [stateLock] (see [claim]).
+     */
     override fun appForeground(ctx: Context) {
+        scope.launch { autoCheck(ctx) }
+    }
+
+    /** Worker thread only (single thread: no two auto checks overlap; [autoTriedThisStart] needs no lock). */
+    private fun autoCheck(ctx: Context) {
         // Cheap first: the gate (set-up, pairing, a carried file) before anything else; nothing at all otherwise.
         if (gate(ctx, WatchInstallGate.Event.APP_FOREGROUND) != WatchInstallGate.Do.AUTO_CHECK) return
         val carried = carried(ctx)
+        val seen = lastSeenCode(ctx)
         val tried = read(ctx, AUTO_TRY)?.split('|')
         val d = WatchAutoUpdate.decide(
             supported = supported(), setUp = read(ctx, SETUP) == "1", paired = paired(ctx), switchOn = autoUpdate(ctx),
-            busy = WatchInstall.busy(_state.value), carried = carried?.versionCode, lastSeen = lastSeenCode(ctx),
+            busy = WatchInstall.busy(_state.value), carried = carried?.versionCode, lastSeen = seen,
             lastAttemptAt = tried?.getOrNull(0)?.toLongOrNull(), lastAttemptCode = tried?.getOrNull(1)?.toLongOrNull(),
             triedThisStart = autoTriedThisStart, now = System.currentTimeMillis(),
         )
@@ -230,17 +257,21 @@ object WatchInstaller : WatchInstallBridge.Impl {
             // Recorded once per reason per app start, so returning to the app many times does not push the useful lines
             // out of the 100-line ring; "already current" and "already tried this start" are not worth a line at all.
             if (d.why !in setOf(WatchAutoUpdate.Skip.SAME_VERSION, WatchAutoUpdate.Skip.ALREADY_THIS_START) && autoSkipsLogged.add(d.why))
-                DiagLog.add(Diag.Event.AutoUpdate("skipped", d.why.name, carried?.versionCode, lastSeenCode(ctx)))
+                DiagLog.add(Diag.Event.AutoUpdate("skipped", d.why.name, carried?.versionCode, seen))
+            return
+        }
+        val before = _state.value
+        // A manual press may have started a run since decide(): claim() then fails and nothing happens (busy).
+        if (!claim(Event.InstallStarted, State.Searching)) {
+            DiagLog.add(Diag.Event.AutoUpdate("skipped", WatchAutoUpdate.Skip.BUSY.name, carried?.versionCode, seen))
             return
         }
         autoTriedThisStart = true
         write(ctx, AUTO_TRY, "${System.currentTimeMillis()}|${carried?.versionCode}")
-        val before = _state.value
-        event(Event.InstallStarted)
-        if (_state.value != State.Searching) return
         runStarted(ctx)
-        DiagLog.add(Diag.Event.AutoUpdate("started", null, carried?.versionCode, lastSeenCode(ctx)))
+        DiagLog.add(Diag.Event.AutoUpdate("started", null, carried?.versionCode, seen))
         step(Step.SEARCHING_WATCH)
+        // Already on the worker: the run continues here (the same single thread a manual run uses).
         scope.launch { runInstall(ctx, null, auto = before) }
     }
 
@@ -340,7 +371,7 @@ object WatchInstaller : WatchInstallBridge.Impl {
         val now = System.currentTimeMillis()
         val last = when (result) {
             is WatchInstallFlow.Result.Installed -> WatchAutoUpdate.Last.Updated(result.versionName)
-            is WatchInstallFlow.Result.AlreadyCurrent -> WatchAutoUpdate.Last.Updated(result.versionName)
+            is WatchInstallFlow.Result.AlreadyCurrent -> WatchAutoUpdate.Last.AlreadyCurrent(result.versionName)
             is WatchInstallFlow.Result.Failed ->
                 if (result.reason == Reason.WATCH_NOT_FOUND) WatchAutoUpdate.Last.NotFound(now) else WatchAutoUpdate.Last.Failed(now, result.reason.name)
         }
@@ -355,7 +386,7 @@ object WatchInstaller : WatchInstallBridge.Impl {
         autoBefore = null
         // Quiet: an automatic run never leaves its own page state (no error page, no "installed" banner): the page goes
         // back to the paired view and shows the one "automatic update" line instead.
-        if (before != null) { _state.value = restored(ctx); _progress.value = null }
+        if (before != null) { val back = restored(ctx); synchronized(stateLock) { _state.value = back; _progress.value = null } }
     }
 
     /** A failed run: the step and the detail go to the page. The pairing is kept (the next press retries the connect). */

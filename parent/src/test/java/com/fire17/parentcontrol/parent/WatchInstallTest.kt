@@ -162,10 +162,18 @@ class WatchInstallTest {
         val installer = File(moduleDir, "src/next/java/com/fire17/parentcontrol/parent/watchinstall/WatchInstaller.kt").readText()
         for (bg in listOf("JobScheduler", "WorkManager", "AlarmManager", "Service()", "BroadcastReceiver", "startForeground"))
             assertTrue("no $bg", !installer.contains(bg))
-        // the gate is asked first, then the pure rule; the same flow (runInstall) is used, never a second path
-        val fg = installer.substringAfter("override fun appForeground").substringBefore("override fun ")
-        assertTrue(fg.indexOf("WatchInstallGate.Event.APP_FOREGROUND") in 0 until fg.indexOf("WatchAutoUpdate.decide"))
-        assertTrue(fg.contains("runInstall(ctx, null, auto = before)"))
+        // main thread: onResume only posts to the worker; nothing else happens in appForeground itself
+        val fg = installer.substringAfter("override fun appForeground(ctx: Context) {").substringBefore("\n    }")
+        assertEquals("scope.launch { autoCheck(ctx) }", fg.trim())
+        // on the worker: the gate first, then the pure rule, then the run is CLAIMED; the same flow (runInstall), no second path
+        val check = installer.substringAfter("private fun autoCheck(ctx: Context) {").substringBefore("\n    }")
+        val gate = check.indexOf("WatchInstallGate.Event.APP_FOREGROUND"); val decide = check.indexOf("WatchAutoUpdate.decide")
+        val claim = check.indexOf("claim(Event.InstallStarted, State.Searching)"); val run = check.indexOf("runInstall(ctx, null, auto = before)")
+        assertTrue("$gate < $decide < $claim < $run", gate in 0 until decide && decide < claim && claim < run)
+        // every run starts through claim() (busy check + state change under one lock): manual install and pairing too
+        assertTrue(installer.substringAfter("override fun install(").substringBefore("\n    }").contains("claim(Event.InstallStarted, State.Searching)"))
+        assertTrue(installer.substringAfter("override fun pair(").substringBefore("\n    }").contains("claim(Event.PairStarted, State.Pairing)"))
+        assertEquals("no run starts by setting the state directly", 0, Regex("event\\(Event\\.(InstallStarted|PairStarted)\\)").findAll(installer).count())
         // the switch is behind the app lock
         val section = File(moduleDir, "src/main/java/com/fire17/parentcontrol/parent/ui2/WatchInstallSection.kt").readText()
         assertTrue(section.contains("guarded { if (WatchInstallBridge.setAutoUpdate(ctx, v))"))

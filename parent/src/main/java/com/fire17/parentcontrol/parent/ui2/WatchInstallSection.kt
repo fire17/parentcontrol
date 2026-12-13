@@ -268,6 +268,7 @@ private fun AutoUpdatePart(guarded: (() -> Unit) -> Unit) {
     val line = when (last) {
         is com.fire17.parentcontrol.parent.logic.WatchAutoUpdate.Last.NotFound -> stringResource(R.string.wi_auto_last_not_found, hhmm(last.at))
         is com.fire17.parentcontrol.parent.logic.WatchAutoUpdate.Last.Updated -> stringResource(R.string.wi_auto_last_updated, last.versionName)
+        is com.fire17.parentcontrol.parent.logic.WatchAutoUpdate.Last.AlreadyCurrent -> stringResource(R.string.wi_auto_last_current, last.versionName)
         is com.fire17.parentcontrol.parent.logic.WatchAutoUpdate.Last.Failed -> stringResource(R.string.wi_auto_last_failed, hhmm(last.at), last.reason)
         null -> null
     }

@@ -262,21 +262,27 @@ object WatchAutoUpdate {
     sealed interface Last {
         data class NotFound(val at: Long) : Last
         data class Updated(val versionName: String) : Last
+        /** The watch already had the carried version: nothing was installed. */
+        data class AlreadyCurrent(val versionName: String) : Last
         data class Failed(val at: Long, val reason: String) : Last
     }
 
-    /** Stored as one short line: "N|<ms>", "U|<version>", "F|<ms>|<REASON>"; anything else is null. */
+    /** Stored as one short line: "N|<ms>", "U|<version>", "C|<version>", "F|<ms>|<REASON>"; anything else is null. */
     fun encode(l: Last): String = when (l) {
         is Last.NotFound -> "N|${l.at}"
         is Last.Updated -> "U|${l.versionName}"
+        is Last.AlreadyCurrent -> "C|${l.versionName}"
         is Last.Failed -> "F|${l.at}|${l.reason}"
     }
+
+    private fun version(v: String?): String? = v?.takeIf { it.isNotEmpty() && it.length <= 40 && it.all { c -> c.isLetterOrDigit() || c in ".-_+" } }
 
     fun decode(raw: String?): Last? {
         val p = raw?.trim()?.split('|') ?: return null
         return when (p.getOrNull(0)) {
             "N" -> p.getOrNull(1)?.toLongOrNull()?.let { Last.NotFound(it) }
-            "U" -> p.getOrNull(1)?.takeIf { v -> v.isNotEmpty() && v.length <= 40 && v.all { it.isLetterOrDigit() || it in ".-_+" } }?.let { Last.Updated(it) }
+            "U" -> version(p.getOrNull(1))?.let { Last.Updated(it) }
+            "C" -> version(p.getOrNull(1))?.let { Last.AlreadyCurrent(it) }
             "F" -> {
                 val at = p.getOrNull(1)?.toLongOrNull()
                 val why = p.getOrNull(2)?.takeIf { r -> r.isNotEmpty() && r.length <= 40 && r.all { it.isUpperCase() || it == '_' } }

@@ -35,7 +35,10 @@ object WatchInstallBridge {
         /** [manualAddress] = the watch's CONNECT "address:port" typed by the parent, or null to search for the paired watch. */
         fun install(ctx: Context, manualAddress: String?)
         fun forget(ctx: Context)
-        /** The parent app came to the foreground: maybe an automatic update (WatchInstallGate + WatchAutoUpdate decide). */
+        /**
+         * The parent app came to the foreground: maybe an automatic update (WatchInstallGate + WatchAutoUpdate decide).
+         * Called on the MAIN thread (onResume); it only posts to the installer's worker thread and returns.
+         */
         fun appForeground(ctx: Context)
         fun autoUpdate(ctx: Context): Boolean
         fun setAutoUpdate(ctx: Context, on: Boolean): Boolean

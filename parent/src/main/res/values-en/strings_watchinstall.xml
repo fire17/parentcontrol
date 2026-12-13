@@ -41,9 +41,10 @@
     <string name="wi_connect_button">Install using this address</string>
     <string name="wi_build_line">Phone build: %1$d · %2$s</string>
     <string name="wi_auto">Update the watch automatically</string>
-    <string name="wi_auto_note">When you open the app and it carries a newer version, it is installed on the watch by itself. This works only while \"Wireless debugging\" is on on the watch and the watch is on the same Wi-Fi; the watch turns it off when it leaves Wi-Fi. If the watch is not found, nothing happens and it tries again next time.</string>
+    <string name="wi_auto_note">When you open the app and it carries a newer version, it is installed on the watch by itself. This works only while \"Wireless debugging\" is on on the watch and the watch is on the same Wi-Fi; the watch turns it off when it leaves Wi-Fi. If the watch is not found, nothing happens and it tries again next time. The automatic update does not ask for the app lock: the switch itself is behind the lock, and it can only install the watch app carried inside this app, and only on the paired watch.</string>
     <string name="wi_auto_last_not_found">Automatic update: tried at %1$s, the watch was not found</string>
     <string name="wi_auto_last_updated">Automatic update: updated to %1$s</string>
+    <string name="wi_auto_last_current">Automatic update: the watch already has %1$s</string>
     <string name="wi_auto_last_failed">Automatic update: tried at %1$s, did not work (%2$s)</string>
     <string name="wi_forget">Forget the watch</string>
     <string name="wi_err_bad_code">The code must be exactly 6 digits.</string>

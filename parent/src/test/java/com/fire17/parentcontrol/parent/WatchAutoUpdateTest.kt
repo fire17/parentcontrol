@@ -70,10 +70,19 @@ class WatchAutoUpdateTest {
     }
 
     @Test fun lastAttemptRoundTripsAndRejectsJunk() {
-        for (l in listOf(Last.NotFound(t0), Last.Updated("0.4.0"), Last.Updated("0.4.0-next"), Last.Failed(t0, "TLS_FAILED")))
+        for (l in listOf(Last.NotFound(t0), Last.Updated("0.4.0"), Last.Updated("0.4.0-next"), Last.AlreadyCurrent("0.4.0"), Last.Failed(t0, "TLS_FAILED")))
             assertEquals(l, WatchAutoUpdate.decode(WatchAutoUpdate.encode(l)))
-        for (junk in listOf(null, "", "X|1", "N|", "N|abc", "U|", "U|<b>", "U|" + "9".repeat(41), "F|1", "F|1|lower", "F|x|TLS_FAILED", "F|1|"))
+        for (junk in listOf(null, "", "X|1", "N|", "N|abc", "U|", "U|<b>", "U|" + "9".repeat(41), "C|", "C|a b", "F|1", "F|1|lower", "F|x|TLS_FAILED", "F|1|"))
             assertNull(junk, WatchAutoUpdate.decode(junk))
+    }
+
+    @Test fun alreadyCurrentIsNotCalledUpdated() {
+        assertTrue(WatchAutoUpdate.decode("C|0.4.0") is Last.AlreadyCurrent)
+        assertTrue(WatchAutoUpdate.decode("U|0.4.0") is Last.Updated)
+        val he = java.io.File(listOf(java.io.File("."), java.io.File("parent")).first { java.io.File(it, "src/next").isDirectory },
+            "src/main/res/values/strings_watchinstall.xml").readText()
+        assertTrue(he.contains("<string name=\"wi_auto_last_current\">עדכון אוטומטי: השעון כבר בגרסה %1\$s</string>"))
+        assertTrue(he.contains("<string name=\"wi_auto_last_updated\">עדכון אוטומטי: עודכן ל-%1\$s</string>"))
     }
 
     @Test fun eachAttemptIsATypedDiagLine() {
